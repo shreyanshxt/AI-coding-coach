@@ -51,7 +51,8 @@ def subsets(nums):
 def test_nested_loops_flagged():
     r = analyze(TWO_SUM_BRUTE)
     assert r["loop_depth"] == 2 and r["time_estimate"] == "about O(n^2)"
-    assert any("dict or set" in t for t in r["tips"])
+    tip = next(t for t in r["tips"] if "dict or set" in t["text"])
+    assert tip["lines"] == [3, 4]
 
 
 def test_patterns():

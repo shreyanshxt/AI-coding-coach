@@ -49,9 +49,13 @@
   .pill:hover { border-color:var(--violet); }
   .picked { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:var(--violet-soft); color:var(--violet-ink); font-size:14px; font-weight:600; }
   .picked button { margin-left:auto; min-width:32px; min-height:32px; border:0; border-radius:8px; background:transparent; color:var(--violet-ink); font-size:18px; line-height:1; }
-  .editor { display:flex; border-radius:12px; overflow:hidden; background:var(--code); font:14px/1.7 'JetBrains Mono', ui-monospace, monospace; }
+  .editor { position:relative; display:flex; border-radius:12px; overflow:hidden; background:var(--code); font:14px/1.7 'JetBrains Mono', ui-monospace, monospace; }
   .gutter { padding:14px 10px; min-width:44px; text-align:right; color:#6B7280; background:#1B1E24; white-space:pre; user-select:none; overflow:hidden; }
-  #code { flex:1; min-width:0; min-height:300px; padding:14px 16px; border:0; resize:vertical; outline:none; background:transparent; color:#E6E8EC; font:inherit; white-space:pre; overflow:auto; tab-size:4; caret-color:var(--amber); }
+  .codewrap { position:relative; flex:1; min-width:0; display:flex; }
+  #bands { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  #bands span { position:absolute; left:0; right:0; height:23.8px; background:rgba(253,186,116,.13); border-left:3px solid var(--amber); }
+  .gutter b { color:var(--amber); font-weight:500; }
+  #code { position:relative; flex:1; min-width:0; min-height:300px; padding:14px 16px; border:0; resize:vertical; outline:none; background:transparent; color:#E6E8EC; font:inherit; white-space:pre; overflow:auto; tab-size:4; caret-color:var(--amber); }
   .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
   .btn { min-height:48px; padding:0 22px; border:0; border-radius:12px; background:var(--ink); color:#fff; font-weight:600; transition:transform .15s; }
   .btn:active { transform:scale(.97); }
@@ -70,6 +74,18 @@
   .tag { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--violet-soft); color:var(--violet-ink); }
   .tip { display:flex; gap:12px; padding:14px; border-radius:12px; background:var(--soft); font-size:14px; margin-top:12px; }
   .tip svg { flex:none; margin-top:2px; }
+  button.tip { width:100%; border:1px solid transparent; text-align:left; color:var(--ink); cursor:pointer; transition:border-color .2s; }
+  button.tip:hover, button.tip[aria-pressed="true"] { border-color:var(--amber); }
+  .lines { display:inline-block; margin-right:6px; padding:1px 8px; border-radius:6px; background:var(--orange-soft); color:var(--orange); font-size:12px; font-weight:600; }
+  .stale { position:relative; opacity:.55; transition:opacity .2s; }
+  .stale-note { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:12px; background:var(--violet-soft); color:var(--violet-ink); font-size:14px; font-weight:500; }
+  .stale-note button { min-height:36px; padding:0 14px; border:0; border-radius:8px; background:var(--violet); color:#fff; font-weight:600; }
+  .goal { display:flex; gap:12px; align-items:center; padding:14px 16px; border-radius:14px; background:var(--ink); color:#fff; font-size:14px; }
+  .goal b { color:var(--amber); }
+  .steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; text-align:left; }
+  .steps div { padding:12px; border-radius:12px; background:var(--soft); font-size:13px; color:var(--ink2); }
+  .steps b { display:block; font:600 22px 'Space Grotesk', sans-serif; color:var(--violet); }
+  @media (max-width:520px) { .steps { grid-template-columns:1fr; } }
   .ok-list { margin:12px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--ink2); }
   .ok-list li::before { content:"→ "; color:var(--violet); font-weight:700; }
   .next { display:flex; align-items:center; gap:14px; width:100%; min-height:64px; padding:10px 0; border:0; border-top:1px solid #EEEEE9; background:transparent; text-align:left; color:var(--ink); transition:padding .25s var(--spring); }
@@ -104,6 +120,10 @@
   #toasts { position:fixed; right:20px; bottom:20px; z-index:20; display:flex; flex-direction:column; gap:10px; align-items:flex-end; pointer-events:none; }
   .toast { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:14px; background:var(--ink); color:#fff; font-size:14px; box-shadow:0 10px 30px rgba(22,24,29,.25); animation:elastic .8s var(--spring) both; }
   .toast .xp { font:700 16px 'Space Grotesk', sans-serif; color:var(--amber); }
+  .toast.big { flex-direction:column; align-items:flex-start; gap:6px; min-width:260px; padding:16px 18px; }
+  .toast.big .xp { font-size:28px; line-height:1; }
+  .toast ul { margin:0; padding:0; list-style:none; font-size:13px; color:#C9CDD6; }
+  .toast .undo { pointer-events:auto; margin-left:8px; min-height:32px; padding:0 12px; border:0; border-radius:8px; background:#2A2E37; color:#fff; font-weight:600; }
   .toast.out { animation:fadeout .4s ease-in both; }
   #levelup { position:fixed; inset:0; z-index:30; display:none; place-items:center; background:rgba(22,24,29,.55); }
   #levelup.show { display:grid; }
@@ -159,7 +179,7 @@
           <div class="label"><label for="code">Your solution</label><span>Python</span></div>
           <div class="editor">
             <div class="gutter" id="gutter" aria-hidden="true">1</div>
-            <textarea id="code" spellcheck="false" autocapitalize="off" aria-describedby="keys"></textarea>
+            <div class="codewrap"><div id="bands" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" aria-describedby="keys"></textarea></div>
           </div>
         </div>
         <div class="row">
@@ -173,6 +193,11 @@
           <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
           <div class="display">Your review shows up here</div>
           <div>The sample is a brute-force Two Sum. Press Review to see what the coach says.</div>
+          <div class="steps">
+            <div><b>1</b>Pick a problem from the bank, or describe your own.</div>
+            <div><b>2</b>Paste your Python. It is read, never run.</div>
+            <div><b>3</b>Get the pattern, complexity, line tips and XP.</div>
+          </div>
         </div>
       </section>
     </div>
@@ -244,10 +269,25 @@ $('tab-rank').onclick = () => show('rank');
 $('chip').onclick = () => show('rank');
 
 /* editor */
-const code = $('code'), gutter = $('gutter');
-function lines() { gutter.textContent = Array.from({length: code.value.split('\n').length}, (_, i) => i + 1).join('\n'); }
-code.addEventListener('input', lines);
-code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
+const code = $('code'), gutter = $('gutter'), bands = $('bands');
+let hot = [], reviewed = null;
+function lines() {
+  const n = code.value.split('\n').length;
+  gutter.innerHTML = Array.from({length: n}, (_, i) => hot.includes(i + 1) ? `<b>${i + 1}</b>` : i + 1).join('\n');
+  bands.innerHTML = hot.map(l => `<span style="top:${14 + (l - 1) * 23.8 - code.scrollTop}px"></span>`).join('');
+}
+function mark(ls) { hot = ls; lines(); }
+const draftKey = () => 'coach-draft-' + (picked ? picked.id : 'free');
+code.addEventListener('input', () => {
+  mark([]); localStorage.setItem(draftKey(), code.value);
+  if (reviewed !== null && code.value !== reviewed && !$('stale')) {
+    const card = out.querySelector('.card'); if (!card) return;
+    out.querySelectorAll('.card').forEach(c => c.classList.add('stale'));
+    out.insertAdjacentHTML('afterbegin', '<div class="stale-note" id="stale">Your code changed since this review<button type="button">Review again</button></div>');
+    $('stale').querySelector('button').onclick = () => $('form').requestSubmit();
+  }
+});
+code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; lines(); });
 code.addEventListener('keydown', e => {
   if (e.key === 'Tab' && !e.shiftKey) {
     e.preventDefault();
@@ -255,11 +295,18 @@ code.addEventListener('keydown', e => {
   } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form').requestSubmit(); }
 });
 code.value = SAMPLE; lines();
-$('clear').onclick = () => { code.value = ''; lines(); setPicked(null); $('problem').value = ''; suggest(); code.focus(); };
+$('clear').onclick = () => {
+  const before = {code: code.value, picked};
+  code.value = ''; mark([]); setPicked(null); $('problem').value = ''; suggest(); code.focus();
+  toast(`<span>Cleared</span><button type="button" class="undo">Undo</button>`, 5000, t => t.querySelector('.undo').onclick = () => {
+    setPicked(before.picked, true); code.value = before.code; lines(); t.remove(); code.focus();
+  });
+};
 
 /* problem picker */
-function setPicked(p) {
+function setPicked(p, keepCode) {
   picked = p;
+  if (p && !keepCode) { const d = localStorage.getItem(draftKey()); if (d !== null) { code.value = d; mark([]); } }
   $('picked').hidden = !p; $('problem').hidden = !!p; $('suggest').hidden = !!p;
   if (p) $('picked').innerHTML = `<span>${esc(p.title)}</span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span><button type="button" aria-label="Change problem">×</button>`;
   if (p) $('picked').querySelector('button').onclick = () => { setPicked(null); $('problem').focus(); };
@@ -284,8 +331,9 @@ $('form').onsubmit = async e => {
     const r = await fetch('/review', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json();
     if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Please check your input.');
+    reviewed = code.value;
     renderReview(j);
-    if (j.progress) { progress = j.progress; localStorage.setItem(KEY, JSON.stringify(progress)); celebrate(j.events || []); renderHeader(true); }
+    if (j.progress) { progress = j.progress; localStorage.setItem(KEY, JSON.stringify(progress)); celebrate(j.events || []); renderHeader(true); nudge(j); }
   } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
   $('go').disabled = false;
 };
@@ -298,7 +346,10 @@ function renderReview(j) {
   if (a && a.ok) {
     const bad = a.loop_depth >= 2;
     h += `<div style="margin-top:10px"><div class="big ${bad ? 'bad' : 'good'}">${esc(a.time_estimate)}</div><div class="hint">loop depth ${a.loop_depth}${a.recursive ? ' · recursive' : ''}${j.matched_problem ? ' · ' + esc(j.matched_problem.title) : ''}</div></div>`;
-    h += a.tips.map(t => `<div class="tip"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span>${esc(t)}</span></div>`).join('');
+    h += a.tips.map((t, i) => {
+      const ls = t.lines || [], label = ls.length ? `<span class="lines">Line${ls.length > 1 ? 's' : ''} ${ls.join(', ')}</span>` : '';
+      return `<button type="button" class="tip" data-i="${i}" aria-pressed="${i === 0}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span>${label}${esc(t.text)}</span></button>`;
+    }).join('');
     if (a.hints.length) h += `<ul class="ok-list">${a.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   }
   if (!a) h += '<p class="hint">Add code to get a complexity estimate.</p>';
@@ -307,22 +358,38 @@ function renderReview(j) {
   h += j.practice_next.map(p => `<button type="button" class="next" data-id="${p.id}"><span style="flex:1;min-width:0"><b>${esc(p.title)}</b><span class="s">${esc(p.summary)}</span></span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('');
   h += `<p class="hint" style="margin:8px 0 14px">Picked by ${j.backend === 'embedding' ? 'semantic' : 'keyword'} search over ${problems.length} problems</p></div>`;
   out.innerHTML = h;
+  const tips = a && a.ok ? a.tips : [];
+  mark(tips[0] ? tips[0].lines || [] : []);
+  out.querySelectorAll('button.tip').forEach(b => b.onclick = () => {
+    out.querySelectorAll('button.tip').forEach(x => x.setAttribute('aria-pressed', x === b));
+    mark(tips[b.dataset.i].lines || []);
+  });
   out.querySelectorAll('.next').forEach(b => b.onclick = () => {
-    setPicked(problems.find(p => p.id == b.dataset.id)); code.value = ''; lines();
+    code.value = ''; setPicked(problems.find(p => p.id == b.dataset.id)); mark([]); reviewed = null;
     window.scrollTo({top: 0, behavior: 'smooth'}); code.focus();
   });
 }
 
 /* rewards */
+function toast(html, ms, wire, cls = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + cls; t.innerHTML = html;
+  $('toasts').appendChild(t); if (wire) wire(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, ms);
+}
 function celebrate(events) {
-  events.forEach((ev, i) => setTimeout(() => {
-    if (ev.rank_up) { $('lu-name').textContent = ev.rank_up; levelUp(); return; }
-    const t = document.createElement('div');
-    t.className = 'toast';
-    t.innerHTML = ev.badge ? `<span class="xp">★</span><span>Badge: ${esc(ev.name)}</span>` : `<span class="xp">+${ev.xp} XP</span><span>${esc(ev.reason)}</span>`;
-    $('toasts').appendChild(t);
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 3200);
-  }, i * 350));
+  const xp = events.filter(e => e.xp), badges = events.filter(e => e.badge), up = events.find(e => e.rank_up);
+  if (xp.length || badges.length) {
+    const total = xp.reduce((n, e) => n + e.xp, 0);
+    toast(`<span class="xp">+${total} XP</span><ul>${xp.map(e => `<li>+${e.xp} · ${esc(e.reason)}</li>`).join('')}${badges.map(e => `<li>★ Badge: ${esc(e.name)}</li>`).join('')}</ul>`, 4200, null, 'big');
+  }
+  if (up) setTimeout(() => { $('lu-name').textContent = up.rank_up; levelUp(); }, 700);
+}
+function nudge(j) {
+  const xp = progress.xp || 0, {nxt} = rankOf(xp), next = j.practice_next.find(p => !(progress.solved || {})[p.id]);
+  if (!nxt || !next) return;
+  const worth = {Easy: 10, Medium: 25, Hard: 50}[next.difficulty];
+  out.insertAdjacentHTML('beforeend', `<div class="goal elastic"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FDBA74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span><b>${nxt.xp - xp} XP</b> to ${esc(nxt.name)}. ${esc(next.title)} is worth +${worth}, or +${worth + 40} with a linear solution.</span></div>`);
 }
 function levelUp() {
   const box = $('levelup').querySelector('.box');

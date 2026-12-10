@@ -20,6 +20,25 @@ PATTERN_HINTS = {
 }
 
 
+def _loop_lines(tree):
+    """Lines of loops that sit inside another loop, plus their outer loops."""
+    loops = (ast.For, ast.While, ast.AsyncFor)
+    lines = set()
+    for outer in ast.walk(tree):
+        if isinstance(outer, loops):
+            inner = [n for n in ast.walk(outer) if n is not outer and isinstance(n, loops + (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp))]
+            if inner:
+                lines.add(outer.lineno)
+                lines.update(n.lineno for n in inner)
+    return sorted(lines)
+
+
+def _calls_in_loops(tree, name):
+    loops = (ast.For, ast.While, ast.AsyncFor)
+    return sorted({c.lineno for l in ast.walk(tree) if isinstance(l, loops) for c in ast.walk(l)
+                   if isinstance(c, ast.Call) and getattr(c.func, "attr", None) == name})
+
+
 def _loop_depth(node, depth=0):
     loops = (ast.For, ast.While, ast.comprehension)
     best = depth
@@ -85,13 +104,14 @@ def analyze(code):
 
     tips = []
     if depth >= 2 and "hash_map" not in signals:
-        tips.append("Nested loops: check if a dict or set lookup can replace the inner loop.")
+        tips.append({"text": "Nested loops: check if a dict or set lookup can replace the inner loop.", "lines": _loop_lines(tree)})
     if recursive and "dynamic_programming" not in signals and "backtracking" not in signals and "tree_dfs" not in signals:
-        tips.append("Recursion without caching: if subproblems repeat, add functools.cache.")
+        tips.append({"text": "Recursion without caching: if subproblems repeat, add functools.cache.",
+                     "lines": [f.lineno for f in funcs if any(isinstance(c, ast.Call) and getattr(c.func, "id", None) == f.name for c in ast.walk(f))]})
     if "count" in calls and depth >= 1:
-        tips.append("list.count inside a loop is O(n) each time; a Counter built once is O(n) total.")
+        tips.append({"text": "list.count inside a loop is O(n) each time; a Counter built once is O(n) total.", "lines": _calls_in_loops(tree, "count")})
     if "index" in calls and depth >= 1:
-        tips.append("list.index inside a loop is a hidden linear scan.")
+        tips.append({"text": "list.index inside a loop is a hidden linear scan.", "lines": _calls_in_loops(tree, "index")})
 
     return {"ok": True, "patterns": signals, "hints": [PATTERN_HINTS[s] for s in signals],
             "loop_depth": depth, "recursive": recursive, "time_estimate": time, "tips": tips}

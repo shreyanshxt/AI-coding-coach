@@ -9,6 +9,8 @@ A small coach for algorithm practice. Paste a problem statement, a Python soluti
 3. **Suggests what to practise next** by semantic search over a bank of 56 problems, listing problems of the same pattern first.
 4. **Tracks progress with XP, ranks and badges**, so practice adds up to something visible.
 
+Small things that make it pleasant to use: tips name the lines they are about and highlight them in the editor; your draft is saved per problem; Clear can be undone; the result dims with a "Review again" prompt when you edit after a review; and each review ends with a nudge toward the next rank.
+
 ## Rank and rewards
 
 ![Rank and rewards](images/rank.png)
