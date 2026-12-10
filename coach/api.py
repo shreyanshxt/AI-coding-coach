@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from .analyze import PATTERN_HINTS, analyze
 from .retrieval import ProblemIndex
 from .rewards import RANKS, apply_review
+from .teach import coach, plan
 
 app = FastAPI(title="AI Coding Coach")
 
@@ -87,7 +88,18 @@ def review(req: ReviewRequest):
     hits = sorted(hits, key=lambda h: h["pattern"] != pattern)[: req.k]
     out = {"backend": idx.backend, "pattern": pattern, "pattern_source": source,
            "analysis": report, "matched_problem": matched, "practice_next": hits}
+    out["coaching"] = coach(report, matched, pattern, code_patterns)
     if req.progress is not None:
         n_patterns = len({p["pattern"] for p in idx.problems})
         out["progress"], out["events"] = apply_review(req.progress.model_dump(), matched, report, n_patterns)
+        out["plan"] = plan(out["progress"], idx.problems)
     return out
+
+
+class PlanRequest(BaseModel):
+    progress: Optional[Progress] = None
+
+
+@app.post("/plan")
+def study_plan(req: PlanRequest):
+    return plan(req.progress.model_dump() if req.progress else {}, index().problems)

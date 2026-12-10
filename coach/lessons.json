@@ -1,0 +1,156 @@
+{
+ "hash_map": {
+  "idea": "Trade memory for speed: remember what you have seen so each lookup is O(1) instead of a scan.",
+  "signals": "You need to find a pair, a duplicate, a count or a group, and you would otherwise compare every item with every other.",
+  "hints": [
+   "What are you searching for each time the inner loop runs? Could you have it ready before you need it?",
+   "Walk the list once. For each item, ask a dict or set whether its partner or a previous copy is already there.",
+   "seen = {}\nfor i, x in enumerate(items):\n    if partner(x) in seen: return seen[partner(x)], i\n    seen[x] = i"
+  ],
+  "mistakes": [
+   "Inserting the current item before checking, so it matches itself.",
+   "Using a list for membership tests, which is O(n) per check."
+  ],
+  "template": "seen = {}\nfor i, x in enumerate(nums):\n    if target - x in seen:\n        return [seen[target - x], i]\n    seen[x] = i"
+ },
+ "two_pointers": {
+  "idea": "Put one index at each end of sorted data and move the one that brings you closer to the goal.",
+  "signals": "The input is sorted (or can be), and you compare pairs or shrink a range from both sides.",
+  "hints": [
+   "If the input were sorted, what would moving the left end do to your sum? And the right end?",
+   "Start l at 0 and r at the end. Move l right when you need more, r left when you need less.",
+   "l, r = 0, len(a) - 1\nwhile l < r:\n    s = a[l] + a[r]\n    if s == goal: ...\n    elif s < goal: l += 1\n    else: r -= 1"
+  ],
+  "mistakes": [
+   "Forgetting to sort first.",
+   "Not skipping duplicates when the answer must be unique."
+  ],
+  "template": "l, r = 0, len(a) - 1\nwhile l < r:\n    if ok(a[l], a[r]): ...\n    elif need_more: l += 1\n    else: r -= 1"
+ },
+ "sliding_window": {
+  "idea": "Keep a window over a contiguous stretch; grow the right edge, and shrink the left edge only when the window breaks a rule.",
+  "signals": "The question asks about the longest, shortest or best contiguous substring or subarray.",
+  "hints": [
+   "Recomputing every substring repeats work. What changes when the window moves one step?",
+   "Grow the window with a right pointer. When it becomes invalid, move the left pointer until it is valid again.",
+   "l = 0\nfor r, x in enumerate(s):\n    add(x)\n    while invalid():\n        remove(s[l]); l += 1\n    best = max(best, r - l + 1)"
+  ],
+  "mistakes": [
+   "Shrinking with if instead of while.",
+   "Updating the answer before the window is valid again."
+  ],
+  "template": "l = best = 0\ncount = {}\nfor r, ch in enumerate(s):\n    count[ch] = count.get(ch, 0) + 1\n    while count[ch] > 1:\n        count[s[l]] -= 1; l += 1\n    best = max(best, r - l + 1)"
+ },
+ "stack": {
+  "idea": "A stack remembers what is still open or waiting, and gives back the most recent one first.",
+  "signals": "Matching pairs, nested structure, or 'next greater/smaller element' questions.",
+  "hints": [
+   "Which earlier item does the current one need to be compared with? The oldest, or the most recent?",
+   "Push items that are still waiting. When the current item resolves the top of the stack, pop it.",
+   "stack = []\nfor x in items:\n    while stack and resolves(x, stack[-1]):\n        stack.pop()\n    stack.append(x)"
+  ],
+  "mistakes": [
+   "Popping from an empty stack.",
+   "Forgetting what is left on the stack at the end."
+  ],
+  "template": "stack = []\nfor ch in s:\n    if ch in '([{': stack.append(ch)\n    elif not stack or pairs[stack.pop()] != ch: return False\nreturn not stack"
+ },
+ "binary_search": {
+  "idea": "If you can rule out half the remaining options with one check, you need only log n checks.",
+  "signals": "Sorted data, or a yes/no question about an answer that flips once (too slow, then fast enough).",
+  "hints": [
+   "Is there a point where the answer flips from no to yes? Could you test the middle first?",
+   "Keep lo and hi around the answer. Check mid, then throw away the half that cannot hold it.",
+   "lo, hi = 0, len(a) - 1\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    if a[mid] == t: return mid\n    if a[mid] < t: lo = mid + 1\n    else: hi = mid - 1"
+  ],
+  "mistakes": [
+   "An off-by-one loop that never ends (lo = mid instead of mid + 1).",
+   "Searching over the array when you should search over the answer."
+  ],
+  "template": "lo, hi = low, high\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if good(mid): hi = mid\n    else: lo = mid + 1\nreturn lo"
+ },
+ "linked_list": {
+  "idea": "Change pointers, not values. Draw the boxes and arrows before you write code.",
+  "signals": "The input is a chain of nodes with .next.",
+  "hints": [
+   "Before you move a pointer, what will you lose access to?",
+   "Keep a prev, a current and a saved next. A dummy head node removes the special case for the first node.",
+   "prev, cur = None, head\nwhile cur:\n    nxt = cur.next\n    cur.next = prev\n    prev, cur = cur, nxt\nreturn prev"
+  ],
+  "mistakes": [
+   "Losing the rest of the list by overwriting .next too early.",
+   "Not handling an empty list or a single node."
+  ],
+  "template": "dummy = ListNode(0, head)\nslow = fast = dummy\n..."
+ },
+ "tree_dfs": {
+  "idea": "Trust the recursion: solve the problem for the left and right subtrees, then combine at the node.",
+  "signals": "Binary tree input, and the answer for a node depends on its children.",
+  "hints": [
+   "If someone handed you the answer for the left and right subtrees, how would you build the answer here?",
+   "Write the base case for None first. Then return a value built from the two recursive calls.",
+   "def dfs(node):\n    if not node: return base\n    left, right = dfs(node.left), dfs(node.right)\n    return combine(node, left, right)"
+  ],
+  "mistakes": [
+   "No base case for None.",
+   "Mixing up what the function returns with the global answer you track."
+  ],
+  "template": "def depth(node):\n    if not node: return 0\n    return 1 + max(depth(node.left), depth(node.right))"
+ },
+ "graph_bfs": {
+  "idea": "Explore outward in rings from a start point, marking each place once so you never revisit it.",
+  "signals": "Grids, connections, spreading, or the fewest steps from A to B.",
+  "hints": [
+   "How do you avoid visiting the same cell or node twice?",
+   "Put the start in a queue and a visited set. Pop from the left, push unvisited neighbours.",
+   "q = deque([start]); seen = {start}\nwhile q:\n    node = q.popleft()\n    for nb in neighbours(node):\n        if nb not in seen:\n            seen.add(nb); q.append(nb)"
+  ],
+  "mistakes": [
+   "Marking visited when popping instead of when pushing, which adds duplicates.",
+   "Using list.pop(0), which is O(n)."
+  ],
+  "template": "from collections import deque\nq = deque([start]); seen = {start}\nwhile q:\n    node = q.popleft()\n    for nb in graph[node]:\n        if nb not in seen:\n            seen.add(nb); q.append(nb)"
+ },
+ "heap": {
+  "idea": "A heap always hands you the smallest (or largest) item in O(log n), so you never sort everything.",
+  "signals": "Top k, the k-th largest, a running median, or always processing the next cheapest item.",
+  "hints": [
+   "Do you need everything sorted, or only the best few at any moment?",
+   "Keep a heap of size k. Push each item; pop when it grows past k.",
+   "import heapq\nh = []\nfor x in items:\n    heapq.heappush(h, x)\n    if len(h) > k: heapq.heappop(h)"
+  ],
+  "mistakes": [
+   "Forgetting heapq is a min-heap (negate values for a max-heap).",
+   "Sorting the whole input when k is small."
+  ],
+  "template": "import heapq\nh = []\nfor x in nums:\n    heapq.heappush(h, x)\n    if len(h) > k:\n        heapq.heappop(h)\nreturn h[0]"
+ },
+ "dynamic_programming": {
+  "idea": "Name the subproblem, write how it builds from smaller ones, and solve each one only once.",
+  "signals": "Counting ways, the best total, or choices where the same smaller question comes up again and again.",
+  "hints": [
+   "What is the smallest version of this problem you can answer straight away?",
+   "Define dp[i] in words. Then write dp[i] using dp of smaller i.",
+   "dp = [0] * (n + 1)\ndp[0] = base\nfor i in range(1, n + 1):\n    dp[i] = best_of(dp[i - 1], dp[i - 2] + ...)"
+  ],
+  "mistakes": [
+   "Plain recursion without caching, which is exponential.",
+   "A dp definition that is vague, so the transition is wrong."
+  ],
+  "template": "from functools import cache\n@cache\ndef f(i):\n    if i <= 1: return base\n    return f(i - 1) + f(i - 2)"
+ },
+ "backtracking": {
+  "idea": "Build a candidate one choice at a time, and undo the choice when you come back up.",
+  "signals": "List all subsets, orderings or combinations, or place items under constraints.",
+  "hints": [
+   "At each step, what are the choices? What do you undo after trying one?",
+   "Recurse with the current partial answer. Append a choice, recurse, then pop it.",
+   "def go(i, cur):\n    if done(i): out.append(cur[:]); return\n    for choice in options(i):\n        cur.append(choice); go(i + 1, cur); cur.pop()"
+  ],
+  "mistakes": [
+   "Appending cur instead of a copy cur[:].",
+   "No pruning, so it explores branches that can never work."
+  ],
+  "template": "out, cur = [], []\ndef go(i):\n    if i == len(nums):\n        out.append(cur[:]); return\n    cur.append(nums[i]); go(i + 1); cur.pop()\n    go(i + 1)"
+ }
+}

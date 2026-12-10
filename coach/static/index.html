@@ -80,6 +80,23 @@
   .stale { position:relative; opacity:.55; transition:opacity .2s; }
   .stale-note { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:12px; background:var(--violet-soft); color:var(--violet-ink); font-size:14px; font-weight:500; }
   .stale-note button { min-height:36px; padding:0 14px; border:0; border-radius:8px; background:var(--violet); color:#fff; font-weight:600; }
+  .coach { display:flex; gap:14px; align-items:flex-start; }
+  .avatar { flex:none; width:44px; height:44px; border-radius:14px; background:var(--violet); display:grid; place-items:center; }
+  .bubble { position:relative; flex:1; min-width:0; padding:14px 16px; border-radius:4px 16px 16px 16px; background:var(--violet-soft); color:var(--ink); font-size:15px; line-height:1.55; }
+  .who { font-size:12px; font-weight:600; color:var(--violet-ink); margin-bottom:2px; }
+  .hints { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+  .hint-step { padding:12px 14px; border-radius:12px; border:1px solid var(--line); font-size:14px; animation:elastic .7s var(--spring) both; }
+  .hint-step small { display:block; font-size:12px; font-weight:600; color:var(--violet-ink); margin-bottom:2px; }
+  .hint-step pre, .lesson pre { margin:6px 0 0; padding:12px; border-radius:10px; background:var(--code); color:#E6E8EC; font:13px/1.6 'JetBrains Mono', monospace; overflow-x:auto; }
+  .more { align-self:flex-start; min-height:40px; padding:0 16px; border:1px dashed var(--violet); border-radius:10px; background:#fff; color:var(--violet-ink); font-weight:600; }
+  details.lesson { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+  details.lesson summary { cursor:pointer; min-height:36px; display:flex; align-items:center; font-weight:600; font-size:14px; list-style:none; }
+  details.lesson summary::before { content:"+"; display:inline-grid; place-items:center; width:22px; height:22px; margin-right:8px; border-radius:6px; background:var(--violet-soft); color:var(--violet-ink); transition:transform .3s var(--spring); }
+  details.lesson[open] summary::before { transform:rotate(45deg); }
+  .lesson p { margin:8px 0; font-size:14px; color:var(--ink2); } .lesson b { color:var(--ink); }
+  .plan .p { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:8px 0; border:0; border-top:1px solid #EEEEE9; background:transparent; text-align:left; color:var(--ink); transition:padding .25s var(--spring); }
+  .plan .p:hover { padding-left:8px; }
+  .plan .n { flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--violet-soft); color:var(--violet-ink); font-weight:700; font-size:13px; }
   .goal { display:flex; gap:12px; align-items:center; padding:14px 16px; border-radius:14px; background:var(--ink); color:#fff; font-size:14px; }
   .goal b { color:var(--amber); }
   .steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; text-align:left; }
@@ -189,6 +206,7 @@
         </div>
       </form>
       <section id="out" aria-live="polite">
+        <div id="plan-slot"></div>
         <div class="card empty">
           <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
           <div class="display">Your review shows up here</div>
@@ -216,6 +234,7 @@
       </div>
     </div>
     <div class="grid3">
+      <div class="card" id="rank-plan" style="flex-basis:100%"></div>
       <div class="card"><h2 class="h2" id="badge-title">Badges</h2><div class="badges" id="badges"></div></div>
       <div class="card"><h2 class="h2">Pattern mastery</h2><div id="mastery"></div></div>
       <div class="card">
@@ -252,7 +271,22 @@ const SAMPLE = 'def two_sum(nums, target):\n    for i in range(len(nums)):\n    
 // shortcut: progress is kept in localStorage, so it is per browser; move to a user store if accounts are added
 const KEY = 'coach-progress';
 let progress = JSON.parse(localStorage.getItem(KEY) || '{}');
-let problems = [], ranks = [], picked = null;
+let problems = [], ranks = [], picked = null, studyPlan = null;
+const AVATAR = '<span class="avatar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 32 32"><path d="m12 12-4 4 4 4M20 12l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+function planHTML(pl) {
+  if (!pl || !pl.problems.length) return '';
+  return `<h2 class="h2">Your study plan</h2><div class="coach">${AVATAR}<div class="bubble"><div class="who">Coach</div>${esc(pl.reason)} ${esc(pl.lesson_idea || '')}</div></div>
+    <div class="plan" style="margin-top:12px">${pl.problems.map((p, i) => `<button type="button" class="p" data-id="${p.id}"><span class="n">${i + 1}</span><span style="flex:1;min-width:0"><b style="display:block">${esc(p.title)}</b><span class="hint">${esc(p.summary)}</span></span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('')}</div>`;
+}
+function startProblem(id) {
+  code.value = ''; setPicked(problems.find(p => p.id == id)); mark([]); reviewed = null;
+  show('review'); window.scrollTo({top: 0, behavior: 'smooth'}); code.focus();
+}
+function wirePlan(root) { root.querySelectorAll('.plan .p').forEach(b => b.onclick = () => startProblem(b.dataset.id)); }
+function renderPlan() {
+  const slot = $('plan-slot'); if (slot) { slot.className = studyPlan ? 'card elastic' : ''; slot.innerHTML = planHTML(studyPlan); wirePlan(slot); }
+  $('rank-plan').innerHTML = planHTML(studyPlan) || '<p class="hint">You have solved the whole bank.</p>'; wirePlan($('rank-plan'));
+}
 
 function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
@@ -334,13 +368,26 @@ $('form').onsubmit = async e => {
     reviewed = code.value;
     renderReview(j);
     if (j.progress) { progress = j.progress; localStorage.setItem(KEY, JSON.stringify(progress)); celebrate(j.events || []); renderHeader(true); nudge(j); }
+    if (j.plan) { studyPlan = j.plan; renderPlan(); }
   } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
   $('go').disabled = false;
 };
 
 function renderReview(j) {
-  const a = j.analysis;
-  let h = '<div class="card elastic">';
+  const a = j.analysis, c = j.coaching;
+  let h = '';
+  if (c) {
+    h += `<div class="card elastic"><div class="coach">${AVATAR}<div class="bubble"><div class="who">Coach</div><span id="say"></span></div></div>`;
+    if (c.hints.length) h += `<div class="hints" id="hints"><button type="button" class="more" id="more">Stuck? Show hint 1 of ${c.hints.length}</button></div><p class="hint" style="margin:8px 0 0">Try on your own first. Hints never cost XP.</p>`;
+    if (c.lesson) {
+      const L = c.lesson;
+      h += `<details class="lesson"><summary>Learn the pattern: ${esc(nice(L.pattern))}</summary>
+        <p><b>The idea.</b> ${esc(L.idea)}</p><p><b>When to reach for it.</b> ${esc(L.signals)}</p>
+        <p><b>Common mistakes.</b> ${L.mistakes.map(esc).join(' ')}</p><p><b>Shape of the code</b></p><pre>${esc(L.template)}</pre></details>`;
+    }
+    h += '</div>';
+  }
+  h += '<div class="card elastic">';
   h += `<div class="row" style="justify-content:space-between"><h2 class="h2" style="margin:0">Time complexity</h2><span class="tag">Pattern: ${esc(nice(j.pattern))}</span></div>`;
   if (a && !a.ok) h += `<p class="err">${esc(a.error)}</p>`;
   if (a && a.ok) {
@@ -358,6 +405,19 @@ function renderReview(j) {
   h += j.practice_next.map(p => `<button type="button" class="next" data-id="${p.id}"><span style="flex:1;min-width:0"><b>${esc(p.title)}</b><span class="s">${esc(p.summary)}</span></span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('');
   h += `<p class="hint" style="margin:8px 0 14px">Picked by ${j.backend === 'embedding' ? 'semantic' : 'keyword'} search over ${problems.length} problems</p></div>`;
   out.innerHTML = h;
+  if (c) {
+    say(c.message);
+    // the coach's question already is hint 1, so the ladder starts at hint 2
+    let shown = c.hints.length && c.message.includes(c.hints[0]) ? 1 : 0;
+    const more = $('more');
+    if (more && shown) more.textContent = `Stuck? Show hint 2 of ${c.hints.length}`;
+    if (more) more.onclick = () => {
+      const t = c.hints[shown], last = shown === c.hints.length - 1;
+      more.insertAdjacentHTML('beforebegin', `<div class="hint-step"><small>Hint ${shown + 1}${last ? ' · the shape of a solution' : ''}</small>${last ? `<pre>${esc(t)}</pre>` : esc(t)}</div>`);
+      shown++;
+      if (shown >= c.hints.length) more.remove(); else more.textContent = `Still stuck? Show hint ${shown + 1} of ${c.hints.length}`;
+    };
+  }
   const tips = a && a.ok ? a.tips : [];
   mark(tips[0] ? tips[0].lines || [] : []);
   out.querySelectorAll('button.tip').forEach(b => b.onclick = () => {
@@ -365,12 +425,18 @@ function renderReview(j) {
     mark(tips[b.dataset.i].lines || []);
   });
   out.querySelectorAll('.next').forEach(b => b.onclick = () => {
-    code.value = ''; setPicked(problems.find(p => p.id == b.dataset.id)); mark([]); reviewed = null;
-    window.scrollTo({top: 0, behavior: 'smooth'}); code.focus();
+    startProblem(b.dataset.id);
   });
 }
 
 /* rewards */
+function say(text) {
+  const el = $('say'); if (!el) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+  let i = 0; el.textContent = '';
+  const tick = () => { if (!el.isConnected) return; i = Math.min(text.length, i + 3); el.textContent = text.slice(0, i); if (i < text.length) setTimeout(tick, 12); };
+  tick();
+}
 function toast(html, ms, wire, cls = '') {
   const t = document.createElement('div');
   t.className = 'toast ' + cls; t.innerHTML = html;
@@ -450,11 +516,13 @@ function renderRank(animate) {
 let armed = false;
 $('reset').onclick = () => {
   if (!armed) { armed = true; $('reset').textContent = 'Click again to reset'; setTimeout(() => { armed = false; $('reset').textContent = 'Reset progress'; }, 3000); return; }
-  progress = {}; localStorage.removeItem(KEY); armed = false; $('reset').textContent = 'Reset progress'; renderHeader(false); renderRank(true);
+  progress = {}; localStorage.removeItem(KEY); armed = false; fetch('/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).then(r => r.json()).then(pl => { studyPlan = pl; renderPlan(); }); $('reset').textContent = 'Reset progress'; renderHeader(false); renderRank(true);
 };
 
 Promise.all([fetch('/problems').then(r => r.json()), fetch('/ranks').then(r => r.json())]).then(([p, r]) => {
   problems = p; ranks = r; suggest(); setPicked(problems.find(x => x.title === 'Two Sum') || null); renderHeader(false);
+  fetch('/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({progress})})
+    .then(r => r.json()).then(pl => { studyPlan = pl; renderPlan(); });
 });
 </script>
 </body>

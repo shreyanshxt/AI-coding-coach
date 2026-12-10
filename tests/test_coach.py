@@ -118,3 +118,28 @@ def test_review_with_progress_and_bad_input():
     assert all(h["id"] != 0 for h in r["practice_next"])
     assert c.post("/review", json={"code": "x=1", "problem_id": 9999}).status_code == 422
     assert c.post("/review", json={"code": "x=1", "progress": {"xp": -5}}).status_code == 422
+
+
+from coach.teach import coach, plan
+from coach.retrieval import load_problems
+
+
+def test_coach_message_points_at_lines_and_asks():
+    r = analyze(TWO_SUM_BRUTE)
+    c = coach(r, EASY, "hash_map", r["patterns"])
+    assert "lines 3, 4" in c["message"] and "Ask yourself" in c["message"]
+    assert len(c["hints"]) == 3 and c["lesson"]["pattern"] == "hash_map"
+    good = coach(analyze(TWO_SUM_MAP), EASY, "hash_map", ["hash_map"])
+    assert "Good work" in good["message"] and "Ask yourself" not in good["message"]
+
+
+def test_plan_starts_easy_then_targets_weakest():
+    probs = load_problems()
+    first = plan({}, probs)
+    assert first["focus"] == "hash_map" and first["problems"][0]["difficulty"] == "Easy"
+    p = plan({"solved": {"0": "hash_map", "1": "hash_map", "6": "two_pointers"}}, probs)
+    assert p["focus"] == "two_pointers" and all(x["id"] != 6 for x in p["problems"])
+
+
+def test_plan_endpoint():
+    assert TestClient(app).post("/plan", json={}).json()["focus"] == "hash_map"
