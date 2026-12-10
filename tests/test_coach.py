@@ -79,3 +79,41 @@ def test_review_endpoint():
     assert r.status_code == 200 and r.json()["pattern"] == "binary_search"
     assert len(r.json()["practice_next"]) == 5
     assert c.post("/review", json={}).status_code == 422
+
+
+from datetime import date
+
+from coach.rewards import apply_review, rank_of
+
+EASY = {"id": 0, "title": "Two Sum", "difficulty": "Easy", "pattern": "hash_map"}
+
+
+def test_rewards_first_solve_and_optimal():
+    p, ev = apply_review({}, EASY, analyze(TWO_SUM_MAP), 11, today=date(2026, 1, 1))
+    assert p["xp"] == 5 + 20 + 10 + 40 and "optimiser" in p["badges"]
+    # same problem again, same day: nothing new
+    p2, ev2 = apply_review(p, EASY, analyze(TWO_SUM_MAP), 11, today=date(2026, 1, 1))
+    assert p2["xp"] == p["xp"] and ev2 == []
+
+
+def test_rewards_brute_force_not_optimal_and_streak():
+    p, _ = apply_review({}, EASY, analyze(TWO_SUM_BRUTE), 11, today=date(2026, 1, 1))
+    assert p["xp"] == 35 and p["optimal"] == []
+    p, _ = apply_review(p, None, None, 11, today=date(2026, 1, 2))
+    assert p["streak"] == 2
+    p, _ = apply_review(p, None, None, 11, today=date(2026, 1, 5))
+    assert p["streak"] == 1
+
+
+def test_rank_thresholds():
+    assert rank_of(0)["name"] == "Novice" and rank_of(400)["name"] == "Builder"
+    assert rank_of(10**6)["next"] is None
+
+
+def test_review_with_progress_and_bad_input():
+    c = TestClient(app)
+    r = c.post("/review", json={"code": TWO_SUM_MAP, "problem_id": 0, "progress": {}}).json()
+    assert r["matched_problem"]["title"] == "Two Sum" and r["progress"]["xp"] >= 75
+    assert all(h["id"] != 0 for h in r["practice_next"])
+    assert c.post("/review", json={"code": "x=1", "problem_id": 9999}).status_code == 422
+    assert c.post("/review", json={"code": "x=1", "progress": {"xp": -5}}).status_code == 422

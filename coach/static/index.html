@@ -4,74 +4,391 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Coding Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#4f46e5; --bg:#f8fafc; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:1100px; margin:0 auto; padding:32px 20px; }
-  h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 24px; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; }
-  label { display:block; font-weight:600; font-size:13px; margin:0 0 6px; }
-  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; font:13px/1.45 ui-monospace, Menlo, monospace; resize:vertical; }
-  textarea:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-  #problem { min-height:70px; font-family:inherit; font-size:14px; } #code { min-height:300px; }
-  button { margin-top:12px; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-weight:600; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:wait; }
-  h2 { font-size:14px; margin:18px 0 8px; } h2:first-child { margin-top:0; }
-  .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:0 6px 6px 0; font-size:13px; background:#eef2ff; }
-  ul { margin:0; padding-left:18px; } li { margin:4px 0; }
-  .muted { color:var(--muted); font-size:13px; } .err { color:#b91c1c; }
-  .prob > span { white-space:nowrap; text-align:right; }
-  .prob { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
-  .prob:first-of-type { border-top:0; } .prob b { display:block; }
+  :root {
+    --ink:#16181D; --ink2:#3F4550; --muted:#5B6270; --line:#E4E4DF; --soft:#F6F6F3; --card:#fff;
+    --violet:#5B3FD9; --violet-ink:#3B23B0; --violet-soft:#EFEBFF; --orange:#C2410C; --orange-soft:#FFF1E8;
+    --blue:#1D4ED8; --blue-soft:#EAF0FF; --amber:#FDBA74; --code:#15171C;
+    --spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 Inter, system-ui, sans-serif; color:var(--ink); background:var(--soft); }
+  h1, h2, .display { font-family:'Space Grotesk', Inter, sans-serif; letter-spacing:-.02em; }
+  button { font:inherit; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
+  [hidden] { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
+  /* header */
+  header { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:12px 28px; padding:14px clamp(16px,4vw,40px); background:rgba(255,255,255,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font:600 20px 'Space Grotesk', sans-serif; letter-spacing:-.02em; }
+  .logo svg { flex:none; }
+  nav { display:flex; gap:4px; }
+  .tab { min-height:40px; padding:0 14px; border:0; border-radius:10px; background:transparent; color:var(--ink); font-weight:500; font-size:14px; }
+  .tab[aria-selected="true"] { background:var(--violet-soft); color:var(--violet-ink); }
+  .spacer { flex:1; }
+  .chip-rank { display:flex; align-items:center; gap:10px; min-height:44px; padding:4px 14px 4px 6px; border:1px solid var(--line); border-radius:999px; background:#fff; }
+  .chip-rank b { font-size:14px; } .chip-rank small { display:block; font-size:12px; color:var(--muted); line-height:1.2; }
+  .streak { display:flex; align-items:center; gap:6px; font-weight:600; font-size:14px; }
+
+  main { max-width:1280px; margin:0 auto; padding:28px clamp(16px,4vw,40px) 64px; }
+  .lead h1 { margin:0; font-size:clamp(26px,3vw,32px); } .lead p { margin:4px 0 22px; color:var(--muted); max-width:720px; }
+  .cols { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; }
+  .label { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; font-weight:600; margin:0 0 6px; }
+  .label span { font-weight:400; color:var(--muted); }
+  .h2 { margin:0 0 12px; font:600 14px Inter, sans-serif; letter-spacing:0; color:var(--muted); }
+
+  /* form */
+  #form { flex:1 1 520px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .input { width:100%; min-height:48px; padding:12px 14px; border:1px solid #DCDCD6; border-radius:10px; font:15px Inter, sans-serif; color:var(--ink); background:#fff; }
+  .suggest { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; min-height:0; }
+  .pill { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:13px; color:var(--ink); }
+  .pill:hover { border-color:var(--violet); }
+  .picked { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; background:var(--violet-soft); color:var(--violet-ink); font-size:14px; font-weight:600; }
+  .picked button { margin-left:auto; min-width:32px; min-height:32px; border:0; border-radius:8px; background:transparent; color:var(--violet-ink); font-size:18px; line-height:1; }
+  .editor { display:flex; border-radius:12px; overflow:hidden; background:var(--code); font:14px/1.7 'JetBrains Mono', ui-monospace, monospace; }
+  .gutter { padding:14px 10px; min-width:44px; text-align:right; color:#6B7280; background:#1B1E24; white-space:pre; user-select:none; overflow:hidden; }
+  #code { flex:1; min-width:0; min-height:300px; padding:14px 16px; border:0; resize:vertical; outline:none; background:transparent; color:#E6E8EC; font:inherit; white-space:pre; overflow:auto; tab-size:4; caret-color:var(--amber); }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .btn { min-height:48px; padding:0 22px; border:0; border-radius:12px; background:var(--ink); color:#fff; font-weight:600; transition:transform .15s; }
+  .btn:active { transform:scale(.97); }
+  .btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  kbd { font:12px 'JetBrains Mono', monospace; padding:2px 6px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; background:#fff; color:var(--muted); }
+  .hint { font-size:12px; color:var(--muted); }
+
+  /* results */
+  #out { flex:1 1 420px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .empty { text-align:center; padding:48px 22px; color:var(--muted); }
+  .empty .display { font-size:20px; color:var(--ink); margin:12px 0 4px; }
+  .skel { height:14px; border-radius:7px; background:linear-gradient(90deg,#EEEEE9 25%,#F7F7F4 50%,#EEEEE9 75%); background-size:200% 100%; animation:shimmer 1.2s infinite; margin:10px 0; }
+  .big { font:600 40px/1.1 'Space Grotesk', sans-serif; }
+  .big.bad { color:var(--orange); } .big.good { color:var(--blue); }
+  .tag { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--violet-soft); color:var(--violet-ink); }
+  .tip { display:flex; gap:12px; padding:14px; border-radius:12px; background:var(--soft); font-size:14px; margin-top:12px; }
+  .tip svg { flex:none; margin-top:2px; }
+  .ok-list { margin:12px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--ink2); }
+  .ok-list li::before { content:"→ "; color:var(--violet); font-weight:700; }
+  .next { display:flex; align-items:center; gap:14px; width:100%; min-height:64px; padding:10px 0; border:0; border-top:1px solid #EEEEE9; background:transparent; text-align:left; color:var(--ink); transition:padding .25s var(--spring); }
+  .next:hover { padding-left:8px; }
+  .next b { display:block; font-size:15px; } .next span.s { font-size:13px; color:var(--muted); }
+  .lvl { flex:none; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .lvl.Easy { background:#E9F7EF; color:#14663A; } .lvl.Medium { background:#FFF4E0; color:#8A5300; } .lvl.Hard { background:#FDECEC; color:#A01818; }
+  .err { color:#A01818; }
+
+  /* rank view */
+  .rank-hero { display:flex; flex-wrap:wrap; gap:28px; align-items:center; padding:28px; border-radius:20px; background:var(--ink); color:#fff; }
+  .rank-hero .meta { flex:1 1 280px; min-width:0; display:flex; flex-direction:column; gap:12px; }
+  .eyebrow { font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:#C4B5FD; }
+  .bar { height:14px; border-radius:7px; background:#2A2E37; overflow:hidden; }
+  .bar > div { height:100%; border-radius:7px; background:var(--amber); width:0; transition:width 1s var(--spring); }
+  .ladder { display:flex; flex-wrap:wrap; gap:6px; }
+  .ladder span { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#2A2E37; color:#B8BDC7; }
+  .ladder span.now { background:var(--violet); color:#fff; } .ladder span.ahead { background:transparent; border:1px dashed #4B5160; }
+  .grid3 { display:flex; flex-wrap:wrap; gap:24px; margin-top:24px; align-items:flex-start; }
+  .grid3 > .card { flex:1 1 320px; min-width:0; }
+  .badges { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:14px; }
+  .badge { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:12px; line-height:1.3; }
+  .badge i { width:52px; height:52px; border-radius:16px; display:flex; align-items:center; justify-content:center; font:600 18px 'Space Grotesk', sans-serif; font-style:normal; background:var(--violet-soft); color:var(--violet-ink); }
+  .badge.locked { color:var(--muted); } .badge.locked i { background:var(--soft); color:#9AA0AA; border:1px dashed #C9CCD3; }
+  .mastery { display:grid; grid-template-columns:130px minmax(0,1fr) 40px; align-items:center; gap:10px; font-size:13px; margin:8px 0; }
+  .mastery .t { height:8px; border-radius:4px; background:#EEEEE9; } .mastery .t div { height:8px; border-radius:4px; background:var(--violet); transition:width .9s var(--spring); }
+  .mastery span:last-child { text-align:right; color:var(--muted); }
+  .rules { display:flex; flex-direction:column; gap:8px; font-size:14px; color:var(--ink2); }
+  .rules b { color:var(--ink); }
+
+  /* rewards */
+  #toasts { position:fixed; right:20px; bottom:20px; z-index:20; display:flex; flex-direction:column; gap:10px; align-items:flex-end; pointer-events:none; }
+  .toast { display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:14px; background:var(--ink); color:#fff; font-size:14px; box-shadow:0 10px 30px rgba(22,24,29,.25); animation:elastic .8s var(--spring) both; }
+  .toast .xp { font:700 16px 'Space Grotesk', sans-serif; color:var(--amber); }
+  .toast.out { animation:fadeout .4s ease-in both; }
+  #levelup { position:fixed; inset:0; z-index:30; display:none; place-items:center; background:rgba(22,24,29,.55); }
+  #levelup.show { display:grid; }
+  #levelup .box { position:relative; width:min(380px,90vw); padding:32px; border-radius:24px; background:#fff; text-align:center; animation:elastic .9s var(--spring) both; overflow:hidden; }
+  #levelup .box .display { font-size:30px; margin:10px 0 4px; }
+  .spark { position:absolute; width:10px; height:22px; border-radius:4px; top:-30px; animation:fall 1.6s ease-in both; }
+
+  .band { animation:band .9s both; }
+  .elastic { animation:elastic .8s var(--spring) both; }
+  .band-hover:hover { animation:band .9s both; }
+  @keyframes band { 0%{transform:scale3d(1,1,1)} 30%{transform:scale3d(1.25,.75,1)} 40%{transform:scale3d(.75,1.25,1)} 50%{transform:scale3d(1.15,.85,1)} 65%{transform:scale3d(.95,1.05,1)} 75%{transform:scale3d(1.05,.95,1)} 100%{transform:scale3d(1,1,1)} }
+  @keyframes elastic { 0%{transform:scale(.3);opacity:0} 55%{transform:scale(1.12);opacity:1} 72%{transform:scale(.94)} 86%{transform:scale(1.03)} 100%{transform:scale(1)} }
+  @keyframes fadeout { to { opacity:0; transform:translateY(8px) scale(.96); } }
+  @keyframes shimmer { to { background-position:-200% 0; } }
+  @keyframes fall { to { transform:translateY(460px) rotate(540deg); opacity:.2; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  @media (max-width:640px) { .chip-rank small { display:none; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>AI Coding Coach</h1>
-  <p class="sub">Paste a problem and your Python solution. The coach names the pattern, estimates complexity, and suggests what to practise next.</p>
-  <div class="grid">
-    <form class="card" id="f">
-      <label for="problem">Problem (optional)</label>
-      <textarea id="problem" placeholder="e.g. find two numbers in the array that add up to the target"></textarea>
-      <label for="code" style="margin-top:12px">Your solution (Python, optional)</label>
-      <textarea id="code" spellcheck="false">def two_sum(nums, target):
-    for i in range(len(nums)):
-        for j in range(i + 1, len(nums)):
-            if nums[i] + nums[j] == target:
-                return [i, j]</textarea>
-      <button id="go">Review</button>
-    </form>
-    <section class="card" id="out" aria-live="polite"><p class="muted">Results appear here.</p></section>
+<header>
+  <div class="logo">
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32"><path d="M16 2 28 9v14l-12 7-12-7V9z" fill="#5B3FD9"/><path d="m12 12-4 4 4 4M20 12l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    AI Coding Coach
   </div>
+  <nav role="tablist" aria-label="Views">
+    <button class="tab" role="tab" id="tab-review" aria-controls="view-review" aria-selected="true">Review</button>
+    <button class="tab" role="tab" id="tab-rank" aria-controls="view-rank" aria-selected="false">Rank and rewards</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="streak" id="streak" title="Days in a row with a review"></span>
+  <button class="chip-rank" id="chip" aria-label="Open rank and rewards">
+    <svg id="ring" aria-hidden="true" width="34" height="34" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#EEEEE9" stroke-width="4"/><circle id="ringfill" cx="18" cy="18" r="15" fill="none" stroke="#5B3FD9" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset 1s var(--spring)"/></svg>
+    <span><b id="chip-name">Novice</b><small id="chip-xp">0 XP</small></span>
+  </button>
+</header>
+
+<main>
+  <section id="view-review" role="tabpanel" aria-labelledby="tab-review">
+    <div class="lead">
+      <h1>Review my solution</h1>
+      <p>Pick a problem, paste your Python solution, and get the pattern, a complexity estimate and what to practise next. Your code is read, never run. Every review earns XP.</p>
+    </div>
+    <div class="cols">
+      <form id="form" class="card">
+        <div>
+          <label class="label" for="problem">Problem <span>pick one to earn XP for solving it</span></label>
+          <div id="picked" class="picked" hidden></div>
+          <input id="problem" class="input" autocomplete="off" placeholder="Search the bank, or describe your problem">
+          <div id="suggest" class="suggest" aria-live="polite"></div>
+        </div>
+        <div>
+          <div class="label"><label for="code">Your solution</label><span>Python</span></div>
+          <div class="editor">
+            <div class="gutter" id="gutter" aria-hidden="true">1</div>
+            <textarea id="code" spellcheck="false" autocapitalize="off" aria-describedby="keys"></textarea>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" id="go" type="submit">Review</button>
+          <button class="btn ghost" id="clear" type="button">Clear</button>
+          <span class="hint" id="keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to review · <kbd>Tab</kbd> indents</span>
+        </div>
+      </form>
+      <section id="out" aria-live="polite">
+        <div class="card empty">
+          <svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <div class="display">Your review shows up here</div>
+          <div>The sample is a brute-force Two Sum. Press Review to see what the coach says.</div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="view-rank" role="tabpanel" aria-labelledby="tab-rank" hidden>
+    <div class="lead"><h1>Rank and rewards</h1><p>XP comes from real progress: solving new problems, reaching a linear-or-better solution, opening new patterns and keeping a streak.</p></div>
+    <div class="rank-hero">
+      <svg id="rank-badge" class="band-hover" role="img" aria-label="Rank badge" width="132" height="148" viewBox="0 0 132 148"><path d="M66 4 124 37v74l-58 33-58-33V37z" fill="#5B3FD9"/><path d="M66 20 110 45v58l-44 25-44-25V45z" fill="none" stroke="#C4B5FD" stroke-width="3"/><text id="rank-num" x="66" y="92" text-anchor="middle" fill="#fff" font-family="Space Grotesk" font-size="48" font-weight="600">1</text></svg>
+      <div class="meta">
+        <div class="eyebrow" id="rank-of">Rank 1 of 6</div>
+        <div class="row" style="gap:12px;align-items:baseline"><span class="display" id="rank-name" style="font-size:44px;font-weight:600">Novice</span><span id="rank-xp" style="font-size:18px;font-weight:600;color:var(--amber);display:inline-block">0 XP</span></div>
+        <div class="bar" role="progressbar" aria-label="XP to next rank" id="bar"><div id="barfill"></div></div>
+        <div class="row hint" style="color:#B8BDC7;justify-content:space-between"><span id="to-next"></span><span id="next-at"></span></div>
+        <div class="ladder" id="ladder"></div>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h2 class="h2" id="badge-title">Badges</h2><div class="badges" id="badges"></div></div>
+      <div class="card"><h2 class="h2">Pattern mastery</h2><div id="mastery"></div></div>
+      <div class="card">
+        <h2 class="h2">How XP works</h2>
+        <div class="rules">
+          <div><b>Solve a problem</b> Easy +10 · Medium +25 · Hard +50</div>
+          <div><b>Linear-or-better solution</b> +40</div>
+          <div><b>First problem in a pattern</b> +20</div>
+          <div><b>Each day you review</b> +5</div>
+          <div class="hint">Progress lives in this browser only.</div>
+          <div><button class="btn ghost" id="reset" type="button" style="min-height:40px">Reset progress</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="levelup" role="dialog" aria-modal="true" aria-labelledby="lu-name">
+  <div class="box">
+    <svg aria-hidden="true" width="96" height="108" viewBox="0 0 132 148"><path d="M66 4 124 37v74l-58 33-58-33V37z" fill="#5B3FD9"/><path d="M66 20 110 45v58l-44 25-44-25V45z" fill="none" stroke="#C4B5FD" stroke-width="3"/></svg>
+    <div class="eyebrow" style="color:var(--violet)">Rank up</div>
+    <div class="display" id="lu-name">Builder</div>
+    <p style="margin:0 0 20px;color:var(--muted)">New rank unlocked. Keep the streak going.</p>
+    <button class="btn" id="lu-ok" type="button">Nice</button>
+  </div>
+</div>
+
 <script>
+const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nice = p => p ? p.replace(/_/g, ' ') : 'unclear';
-document.getElementById('f').onsubmit = async e => {
+const SAMPLE = 'def two_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n';
+// shortcut: progress is kept in localStorage, so it is per browser; move to a user store if accounts are added
+const KEY = 'coach-progress';
+let progress = JSON.parse(localStorage.getItem(KEY) || '{}');
+let problems = [], ranks = [], picked = null;
+
+function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+/* tabs */
+function show(view) {
+  for (const v of ['review', 'rank']) {
+    $('view-' + v).hidden = v !== view;
+    $('tab-' + v).setAttribute('aria-selected', v === view);
+  }
+  if (view === 'rank') renderRank(true);
+}
+$('tab-review').onclick = () => show('review');
+$('tab-rank').onclick = () => show('rank');
+$('chip').onclick = () => show('rank');
+
+/* editor */
+const code = $('code'), gutter = $('gutter');
+function lines() { gutter.textContent = Array.from({length: code.value.split('\n').length}, (_, i) => i + 1).join('\n'); }
+code.addEventListener('input', lines);
+code.addEventListener('scroll', () => { gutter.scrollTop = code.scrollTop; });
+code.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    code.setRangeText('    ', code.selectionStart, code.selectionEnd, 'end'); lines();
+  } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('form').requestSubmit(); }
+});
+code.value = SAMPLE; lines();
+$('clear').onclick = () => { code.value = ''; lines(); setPicked(null); $('problem').value = ''; suggest(); code.focus(); };
+
+/* problem picker */
+function setPicked(p) {
+  picked = p;
+  $('picked').hidden = !p; $('problem').hidden = !!p; $('suggest').hidden = !!p;
+  if (p) $('picked').innerHTML = `<span>${esc(p.title)}</span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span><button type="button" aria-label="Change problem">×</button>`;
+  if (p) $('picked').querySelector('button').onclick = () => { setPicked(null); $('problem').focus(); };
+}
+function suggest() {
+  const q = $('problem').value.trim().toLowerCase();
+  const list = q ? problems.filter(p => p.title.toLowerCase().includes(q)) : problems.filter(p => ['Two Sum', 'Valid Parentheses', 'Climbing Stairs', 'Number of Islands'].includes(p.title));
+  $('suggest').innerHTML = list.slice(0, 5).map(p => `<button type="button" class="pill" data-id="${p.id}">${esc(p.title)} <span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('');
+}
+$('problem').addEventListener('input', suggest);
+$('suggest').onclick = e => { const b = e.target.closest('button'); if (b) setPicked(problems.find(p => p.id == b.dataset.id)); };
+
+/* review */
+const out = $('out');
+$('form').onsubmit = async e => {
   e.preventDefault();
-  const out = document.getElementById('out'), go = document.getElementById('go');
-  go.disabled = true; out.innerHTML = '<p class="muted">Reviewing…</p>';
+  $('go').disabled = true;
+  out.innerHTML = '<div class="card"><div class="skel" style="width:40%"></div><div class="skel" style="height:40px;width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>';
   try {
-    const r = await fetch('/review', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({problem: problem.value, code: code.value})});
+    const body = {code: code.value, problem: picked ? '' : $('problem').value, progress};
+    if (picked) body.problem_id = picked.id;
+    const r = await fetch('/review', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json();
-    if (!r.ok) throw new Error(j.detail || r.statusText);
-    const a = j.analysis; let h = `<h2>Pattern</h2><span class="pill">${esc(nice(j.pattern))}</span><span class="muted">from ${esc(j.pattern_source)}</span>`;
-    if (a && !a.ok) h += `<h2>Code</h2><p class="err">${esc(a.error)}</p>`;
-    if (a && a.ok) {
-      h += `<h2>Complexity</h2><p>${esc(a.time_estimate)} <span class="muted">(loop depth ${a.loop_depth}${a.recursive ? ', recursive' : ''})</span></p>`;
-      if (a.hints.length) h += `<h2>What your code does</h2><ul>${a.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-      if (a.tips.length) h += `<h2>Tips</h2><ul>${a.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-    }
-    h += `<h2>Practise next</h2>` + j.practice_next.map(p => `<div class="prob"><div><b>${esc(p.title)}</b><span class="muted">${esc(p.summary)}</span></div><span class="muted">${esc(p.difficulty)}<br>${esc(nice(p.pattern))}</span></div>`).join('');
-    h += `<p class="muted" style="margin-top:12px">Search backend: ${esc(j.backend)}</p>`;
-    out.innerHTML = h;
-  } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
-  go.disabled = false;
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Please check your input.');
+    renderReview(j);
+    if (j.progress) { progress = j.progress; localStorage.setItem(KEY, JSON.stringify(progress)); celebrate(j.events || []); renderHeader(true); }
+  } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
+  $('go').disabled = false;
 };
+
+function renderReview(j) {
+  const a = j.analysis;
+  let h = '<div class="card elastic">';
+  h += `<div class="row" style="justify-content:space-between"><h2 class="h2" style="margin:0">Time complexity</h2><span class="tag">Pattern: ${esc(nice(j.pattern))}</span></div>`;
+  if (a && !a.ok) h += `<p class="err">${esc(a.error)}</p>`;
+  if (a && a.ok) {
+    const bad = a.loop_depth >= 2;
+    h += `<div style="margin-top:10px"><div class="big ${bad ? 'bad' : 'good'}">${esc(a.time_estimate)}</div><div class="hint">loop depth ${a.loop_depth}${a.recursive ? ' · recursive' : ''}${j.matched_problem ? ' · ' + esc(j.matched_problem.title) : ''}</div></div>`;
+    h += a.tips.map(t => `<div class="tip"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B3FD9" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><span>${esc(t)}</span></div>`).join('');
+    if (a.hints.length) h += `<ul class="ok-list">${a.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  }
+  if (!a) h += '<p class="hint">Add code to get a complexity estimate.</p>';
+  h += '</div>';
+  h += `<div class="card" style="padding:8px 22px"><h2 class="h2" style="margin:14px 0 6px">Practise next · ${esc(nice(j.pattern))}</h2>`;
+  h += j.practice_next.map(p => `<button type="button" class="next" data-id="${p.id}"><span style="flex:1;min-width:0"><b>${esc(p.title)}</b><span class="s">${esc(p.summary)}</span></span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('');
+  h += `<p class="hint" style="margin:8px 0 14px">Picked by ${j.backend === 'embedding' ? 'semantic' : 'keyword'} search over ${problems.length} problems</p></div>`;
+  out.innerHTML = h;
+  out.querySelectorAll('.next').forEach(b => b.onclick = () => {
+    setPicked(problems.find(p => p.id == b.dataset.id)); code.value = ''; lines();
+    window.scrollTo({top: 0, behavior: 'smooth'}); code.focus();
+  });
+}
+
+/* rewards */
+function celebrate(events) {
+  events.forEach((ev, i) => setTimeout(() => {
+    if (ev.rank_up) { $('lu-name').textContent = ev.rank_up; levelUp(); return; }
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = ev.badge ? `<span class="xp">★</span><span>Badge: ${esc(ev.name)}</span>` : `<span class="xp">+${ev.xp} XP</span><span>${esc(ev.reason)}</span>`;
+    $('toasts').appendChild(t);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 3200);
+  }, i * 350));
+}
+function levelUp() {
+  const box = $('levelup').querySelector('.box');
+  box.querySelectorAll('.spark').forEach(s => s.remove());
+  const colors = ['#5B3FD9', '#FDBA74', '#1D4ED8', '#C2410C'];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('span'); s.className = 'spark';
+    s.style.left = (i * 5.5 + 2) + '%'; s.style.background = colors[i % 4]; s.style.animationDelay = (i % 6) * 0.08 + 's';
+    box.appendChild(s);
+  }
+  $('levelup').classList.add('show'); replay(box, 'elastic'); $('lu-ok').focus();
+}
+$('lu-ok').onclick = () => $('levelup').classList.remove('show');
+$('levelup').addEventListener('keydown', e => { if (e.key === 'Escape') $('levelup').classList.remove('show'); });
+
+function rankOf(xp) {
+  let i = 0; ranks.forEach((r, k) => { if (xp >= r.xp) i = k; });
+  return {i, cur: ranks[i], nxt: ranks[i + 1]};
+}
+function renderHeader(bounce) {
+  if (!ranks.length) return;
+  const xp = progress.xp || 0, {cur, nxt} = rankOf(xp);
+  $('chip-name').textContent = cur.name; $('chip-xp').textContent = xp + ' XP';
+  const frac = nxt ? (xp - cur.xp) / (nxt.xp - cur.xp) : 1;
+  $('ringfill').style.strokeDashoffset = 94.2 * (1 - frac);
+  $('streak').innerHTML = progress.streak ? `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>${progress.streak} day streak` : '';
+  if (bounce) replay($('chip'), 'band');
+  if (!$('view-rank').hidden) renderRank(bounce);
+}
+
+function badgeList() {
+  const pats = [...new Set(problems.map(p => p.pattern))];
+  return [['optimiser', 'O', 'Optimiser'], ['streak_7', '7', '7 day streak'], ['all_patterns', '∞', 'Every pattern'],
+    ...pats.map(p => ['adept_' + p, nice(p)[0].toUpperCase(), nice(p)[0].toUpperCase() + nice(p).slice(1) + ' adept'])];
+}
+function renderRank(animate) {
+  if (!ranks.length) return;
+  const xp = progress.xp || 0, {i, cur, nxt} = rankOf(xp);
+  $('rank-num').textContent = i + 1; $('rank-of').textContent = `Rank ${i + 1} of ${ranks.length}`;
+  $('rank-name').textContent = cur.name; $('rank-xp').textContent = xp + ' XP';
+  const pct = nxt ? Math.round((xp - cur.xp) / (nxt.xp - cur.xp) * 100) : 100;
+  $('barfill').style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { $('barfill').style.width = pct + '%'; }));
+  $('bar').setAttribute('aria-valuenow', pct);
+  $('to-next').textContent = nxt ? `${nxt.xp - xp} XP to ${nxt.name}` : 'Top rank reached';
+  $('next-at').textContent = nxt ? nxt.xp : '';
+  $('ladder').innerHTML = ranks.map((r, k) => `<span class="${k === i ? 'now' : k > i ? 'ahead' : ''}">${esc(r.name)}</span>`).join('');
+  const have = new Set(progress.badges || []), list = badgeList();
+  $('badge-title').textContent = `Badges · ${list.filter(b => have.has(b[0])).length} of ${list.length}`;
+  $('badges').innerHTML = list.map(([k, m, n]) => `<div class="badge band-hover ${have.has(k) ? '' : 'locked'}"><i>${esc(m)}</i>${esc(n)}</div>`).join('');
+  const solved = Object.values(progress.solved || {});
+  const pats = [...new Set(problems.map(p => p.pattern))];
+  const rows = pats.map(p => ({p, d: solved.filter(s => s === p).length, t: problems.filter(x => x.pattern === p).length}))
+    .sort((a, b) => b.d / b.t - a.d / a.t);
+  $('mastery').innerHTML = rows.map(r => `<div class="mastery"><span>${esc(nice(r.p))}</span><div class="t"><div style="width:${Math.round(r.d / r.t * 100)}%"></div></div><span>${r.d}/${r.t}</span></div>`).join('');
+  if (animate) replay($('rank-xp'), 'band');
+}
+
+let armed = false;
+$('reset').onclick = () => {
+  if (!armed) { armed = true; $('reset').textContent = 'Click again to reset'; setTimeout(() => { armed = false; $('reset').textContent = 'Reset progress'; }, 3000); return; }
+  progress = {}; localStorage.removeItem(KEY); armed = false; $('reset').textContent = 'Reset progress'; renderHeader(false); renderRank(true);
+};
+
+Promise.all([fetch('/problems').then(r => r.json()), fetch('/ranks').then(r => r.json())]).then(([p, r]) => {
+  problems = p; ranks = r; suggest(); setPicked(problems.find(x => x.title === 'Two Sum') || null); renderHeader(false);
+});
 </script>
 </body>
 </html>

@@ -7,6 +7,22 @@ A small coach for algorithm practice. Paste a problem statement, a Python soluti
 1. **Names the pattern** (hash map, two pointers, sliding window, stack, binary search, linked list, tree DFS, graph BFS, heap, dynamic programming, backtracking).
 2. **Reviews the code statically** with Python's `ast` module: loop nesting, recursion, rough time complexity, and concrete tips (for example, a nested loop that a dict lookup could replace). Code is parsed, never executed.
 3. **Suggests what to practise next** by semantic search over a bank of 56 problems, listing problems of the same pattern first.
+4. **Tracks progress with XP, ranks and badges**, so practice adds up to something visible.
+
+## Rank and rewards
+
+![Rank and rewards](images/rank.png)
+
+| Earn | XP |
+|---|---|
+| Solve a bank problem (first time) | Easy 10 · Medium 25 · Hard 50 |
+| Linear-or-better solution (loop depth ≤ 1) | 40 |
+| First problem in a new pattern | 20 |
+| Each day with a review | 5 |
+
+Six ranks: Novice (0), Apprentice (150), Builder (400), Architect (900), Expert (1800), Grandmaster (3500). Badges: Optimiser, 7-day streak, an *adept* badge per pattern (3 solved), and Every pattern. Rewards pop in with elastic and rubber-band animations, which turn off when the system asks for reduced motion.
+
+The server is stateless: the browser keeps progress in `localStorage` and sends it with each review; `coach/rewards.py` validates nothing on its own, so `POST /review` checks the progress payload with pydantic limits before applying the rules.
 
 ## How it works
 
@@ -15,7 +31,8 @@ A small coach for algorithm practice. Paste a problem statement, a Python soluti
 | Problem retrieval | `coach/retrieval.py` | `sentence-transformers` (`all-MiniLM-L6-v2`) embeddings with cosine similarity; TF-IDF fallback when the model isn't installed |
 | Pattern from text | `coach/retrieval.py` | similarity-weighted k-NN vote over the problem bank |
 | Pattern from code | `coach/analyze.py` | AST signals (heapq, deque + popleft, memo/dp, append/pop recursion, lo/mid/hi, `.left/.right`, `.next`, dict/set) |
-| API and page | `coach/api.py`, `coach/static/index.html` | FastAPI `POST /review`, one static page |
+| Rewards | `coach/rewards.py` | pure function: progress + review → new progress and events |
+| API and page | `coach/api.py`, `coach/static/index.html` | FastAPI `POST /review`, `GET /problems`, `GET /ranks`; one static page, no build step |
 
 The problem summaries in `coach/problems.json` are short descriptions in my own words, labelled with one pattern each.
 
@@ -35,7 +52,7 @@ TF-IDF misses paraphrases ("max gain from one trade" shares no words with "buy a
 ```bash
 pip install -r requirements.txt          # add sentence-transformers for embedding search
 uvicorn coach.api:app --reload           # open http://localhost:8000
-pytest tests/                            # 5 tests
+pytest tests/                            # 9 tests
 python eval_patterns.py                  # leave-one-out accuracy
 ```
 
