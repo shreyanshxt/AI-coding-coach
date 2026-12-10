@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from .analyze import PATTERN_HINTS, analyze
 from .retrieval import ProblemIndex
 from .rewards import RANKS, apply_review
+from . import llm
 from .teach import coach, plan
 
 app = FastAPI(title="AI Coding Coach")
@@ -103,3 +104,49 @@ class PlanRequest(BaseModel):
 @app.post("/plan")
 def study_plan(req: PlanRequest):
     return plan(req.progress.model_dump() if req.progress else {}, index().problems)
+
+
+class ChatTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(max_length=4000)
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    code: str = Field("", max_length=20000)
+    problem: str = Field("", max_length=4000)
+    problem_id: Optional[int] = Field(None, ge=0)
+    history: List[ChatTurn] = Field(default_factory=list, max_length=12)
+
+
+@app.get("/coach/status")
+def coach_status():
+    return {"available": llm.available(), "model": llm.MODEL}
+
+
+@app.post("/coach/chat")
+def coach_chat(req: ChatRequest):
+    if not llm.available():
+        raise HTTPException(503, f"No local model. Start Ollama and run: ollama pull {llm.MODEL}")
+    idx = index()
+    problem = next((p for p in idx.problems if p["id"] == req.problem_id), None)
+    report = analyze(req.code) if req.code.strip() else None
+    code_patterns = report.get("patterns", []) if report else []
+    pattern = problem["pattern"] if problem else (idx.predict_pattern(req.problem) if req.problem.strip() else
+                                                  (code_patterns[0] if code_patterns else None))
+    c = coach(report, problem, pattern, code_patterns)
+    facts = [f"Problem: {problem['title']}: {problem['summary']}" if problem else f"Problem: {req.problem or 'not given'}",
+             f"Coach's review: {c['message']}"]
+    if report and report.get("ok"):
+        facts += [f"Estimated time: {report['time_estimate']} (loop depth {report['loop_depth']})",
+                  *[f"Tip (lines {t.get('lines')}): {t['text']}" for t in report["tips"]]]
+    if c["lesson"]:
+        facts += [f"Pattern lesson ({c['lesson']['pattern']}): {c['lesson']['idea']} Common mistakes: {' '.join(c['lesson']['mistakes'])}"]
+    messages = llm.build_messages(req.code, "\n".join(facts), req.question, [t.model_dump() for t in req.history])
+
+    def gen():
+        try:
+            yield from llm.stream_chat(messages)
+        except Exception:
+            yield "\n[The local model stopped responding. Check that Ollama is still running.]"
+    return StreamingResponse(gen(), media_type="text/plain; charset=utf-8")

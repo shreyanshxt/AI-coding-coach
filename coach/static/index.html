@@ -89,6 +89,15 @@
   .hint-step small { display:block; font-size:12px; font-weight:600; color:var(--violet-ink); margin-bottom:2px; }
   .hint-step pre, .lesson pre { margin:6px 0 0; padding:12px; border-radius:10px; background:var(--code); color:#E6E8EC; font:13px/1.6 'JetBrains Mono', monospace; overflow-x:auto; }
   .more { align-self:flex-start; min-height:40px; padding:0 16px; border:1px dashed var(--violet); border-radius:10px; background:#fff; color:var(--violet-ink); font-weight:600; }
+  .chat { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; display:flex; flex-direction:column; gap:10px; }
+  .thread { display:flex; flex-direction:column; gap:8px; }
+  .msg { max-width:88%; padding:10px 14px; font-size:14px; line-height:1.55; white-space:pre-wrap; animation:elastic .6s var(--spring) both; }
+  .msg.me { align-self:flex-end; border-radius:16px 4px 16px 16px; background:var(--ink); color:#fff; }
+  .msg.ai { align-self:flex-start; border-radius:4px 16px 16px 16px; background:var(--violet-soft); }
+  .msg.ai:empty::after { content:"…"; animation:band .9s infinite; display:inline-block; }
+  .ask { display:flex; gap:8px; } .ask input { flex:1; min-width:0; }
+  .ask button { min-height:48px; padding:0 18px; border:0; border-radius:10px; background:var(--violet); color:#fff; font-weight:600; }
+  .model { font-size:12px; color:var(--muted); } .model code { font:12px 'JetBrains Mono', monospace; background:var(--soft); padding:1px 6px; border-radius:6px; }
   details.lesson { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
   details.lesson summary { cursor:pointer; min-height:36px; display:flex; align-items:center; font-weight:600; font-size:14px; list-style:none; }
   details.lesson summary::before { content:"+"; display:inline-grid; place-items:center; width:22px; height:22px; margin-right:8px; border-radius:6px; background:var(--violet-soft); color:var(--violet-ink); transition:transform .3s var(--spring); }
@@ -271,7 +280,7 @@ const SAMPLE = 'def two_sum(nums, target):\n    for i in range(len(nums)):\n    
 // shortcut: progress is kept in localStorage, so it is per browser; move to a user store if accounts are added
 const KEY = 'coach-progress';
 let progress = JSON.parse(localStorage.getItem(KEY) || '{}');
-let problems = [], ranks = [], picked = null, studyPlan = null;
+let problems = [], ranks = [], picked = null, studyPlan = null, llm = {available: false, model: ''}, chat = [];
 const AVATAR = '<span class="avatar" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 32 32"><path d="m12 12-4 4 4 4M20 12l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function planHTML(pl) {
   if (!pl || !pl.problems.length) return '';
@@ -379,6 +388,12 @@ function renderReview(j) {
   if (c) {
     h += `<div class="card elastic"><div class="coach">${AVATAR}<div class="bubble"><div class="who">Coach</div><span id="say"></span></div></div>`;
     if (c.hints.length) h += `<div class="hints" id="hints"><button type="button" class="more" id="more">Stuck? Show hint 1 of ${c.hints.length}</button></div><p class="hint" style="margin:8px 0 0">Try on your own first. Hints never cost XP.</p>`;
+    h += llm.available
+      ? `<div class="chat"><div class="row" style="justify-content:space-between"><b style="font-size:14px">Ask the coach</b><span class="model">Local model · <code>${esc(llm.model)}</code></span></div>
+          <div class="thread" id="thread" aria-live="polite"></div>
+          <div class="row" id="starters" style="gap:6px">${['Why is this slow?', 'What edge cases am I missing?', 'Explain the idea simply'].map(q => `<button type="button" class="pill">${q}</button>`).join('')}</div>
+          <form class="ask" id="askf"><label class="sr" for="askq">Question for the coach</label><input id="askq" class="input" maxlength="1000" placeholder="Ask about your code…"><button type="submit">Ask</button></form></div>`
+      : `<p class="model" style="margin-top:14px">Want to ask follow-up questions? Run a local open-source model: <code>ollama pull ${esc(llm.model || 'qwen2.5-coder:3b')}</code>, then reload.</p>`;
     if (c.lesson) {
       const L = c.lesson;
       h += `<details class="lesson"><summary>Learn the pattern: ${esc(nice(L.pattern))}</summary>
@@ -405,6 +420,11 @@ function renderReview(j) {
   h += j.practice_next.map(p => `<button type="button" class="next" data-id="${p.id}"><span style="flex:1;min-width:0"><b>${esc(p.title)}</b><span class="s">${esc(p.summary)}</span></span><span class="lvl ${esc(p.difficulty)}">${esc(p.difficulty)}</span></button>`).join('');
   h += `<p class="hint" style="margin:8px 0 14px">Picked by ${j.backend === 'embedding' ? 'semantic' : 'keyword'} search over ${problems.length} problems</p></div>`;
   out.innerHTML = h;
+  chat = [];
+  if ($('askf')) {
+    $('askf').onsubmit = e => { e.preventDefault(); const q = $('askq').value.trim(); if (q) { $('askq').value = ''; ask(q); } };
+    $('starters').onclick = e => { const b = e.target.closest('button'); if (b) ask(b.textContent); };
+  }
   if (c) {
     say(c.message);
     // the coach's question already is hint 1, so the ladder starts at hint 2
@@ -430,6 +450,22 @@ function renderReview(j) {
 }
 
 /* rewards */
+async function ask(q) {
+  const thread = $('thread'), btn = $('askf').querySelector('button');
+  thread.insertAdjacentHTML('beforeend', `<div class="msg me">${esc(q)}</div><div class="msg ai"></div>`);
+  const bubble = thread.lastElementChild; btn.disabled = true;
+  let answer = '';
+  try {
+    const body = {question: q, code: code.value, problem: picked ? '' : $('problem').value, history: chat.slice(-10)};
+    if (picked) body.problem_id = picked.id;
+    const r = await fetch('/coach/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === 'string' ? j.detail : 'The coach could not answer.'); }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const {done, value} = await reader.read(); if (done) break; answer += dec.decode(value, {stream: true}); bubble.textContent = answer; }
+    chat.push({role: 'user', content: q}, {role: 'assistant', content: answer});
+  } catch (err) { bubble.textContent = err.message; }
+  btn.disabled = false;
+}
 function say(text) {
   const el = $('say'); if (!el) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
@@ -521,6 +557,7 @@ $('reset').onclick = () => {
 
 Promise.all([fetch('/problems').then(r => r.json()), fetch('/ranks').then(r => r.json())]).then(([p, r]) => {
   problems = p; ranks = r; suggest(); setPicked(problems.find(x => x.title === 'Two Sum') || null); renderHeader(false);
+  fetch('/coach/status').then(r => r.json()).then(s => { llm = s; }).catch(() => {});
   fetch('/plan', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({progress})})
     .then(r => r.json()).then(pl => { studyPlan = pl; renderPlan(); });
 });

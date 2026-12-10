@@ -143,3 +143,58 @@ def test_plan_starts_easy_then_targets_weakest():
 
 def test_plan_endpoint():
     assert TestClient(app).post("/plan", json={}).json()["focus"] == "hash_map"
+
+
+from coach import llm
+
+
+def test_chat_unavailable_returns_503(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: False)
+    r = TestClient(app).post("/coach/chat", json={"question": "why?", "code": TWO_SUM_BRUTE})
+    assert r.status_code == 503 and "ollama pull" in r.json()["detail"]
+
+
+def test_chat_streams_with_grounded_facts(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(llm, "available", lambda: True)
+    def fake(messages):
+        seen["m"] = messages
+        yield "What are "
+        yield "you looking up?"
+    monkeypatch.setattr(llm, "stream_chat", fake)
+    r = TestClient(app).post("/coach/chat", json={"question": "why is it slow?", "code": TWO_SUM_BRUTE, "problem_id": 0})
+    assert r.status_code == 200 and r.text == "What are you looking up?"
+    context = seen["m"][1]["content"]
+    assert "Two Sum" in context and "lines [3, 4]" in context and "  4 |" in context
+    assert seen["m"][-1] == {"role": "user", "content": "why is it slow?"}
+    assert TestClient(app).post("/coach/chat", json={"question": "x", "history": [{"role": "system", "content": "hi"}]}).status_code == 422
+
+
+def test_stream_chat_parses_ollama_ndjson(monkeypatch):
+    import json, threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class Fake(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200); self.end_headers()
+            self.wfile.write(json.dumps({"models": [{"name": llm.MODEL}]}).encode())
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert body["stream"] is True and body["model"] == llm.MODEL
+            self.send_response(200); self.end_headers()
+            for part in [{"message": {"content": "Hi "}, "done": False}, {"message": {"content": "there"}, "done": False}, {"done": True}]:
+                self.wfile.write((json.dumps(part) + "\n").encode())
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(llm, "OLLAMA_URL", f"http://127.0.0.1:{srv.server_port}")
+    monkeypatch.setitem(llm._status, "at", 0.0)
+    try:
+        assert llm.available()
+        assert "".join(llm.stream_chat([{"role": "user", "content": "q"}])) == "Hi there"
+    finally:
+        srv.shutdown()
