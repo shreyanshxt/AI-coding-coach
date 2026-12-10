@@ -92,7 +92,7 @@ import os
 from pydantic import BaseSettings
 
 class Settings(BaseSettings):
-    openai_api_key: str = os.getenv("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", "")
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
     cursor_ai_api_key: str = os.getenv("key_ef49fee6eb6bd4ba4e2785d6d92ade10d3a9fc16669b7cc9ecece261fff02183", "")
     redis_url: str = os.getenv("REDIS_URL", "redis://localhost:6379")
     environment: str = os.getenv("ENVIRONMENT", "development")
