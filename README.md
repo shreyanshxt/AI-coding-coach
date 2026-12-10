@@ -1,6 +1,6 @@
 # AI Coding Coach
 
-
+![AI Coding Coach](images/coach.png)
 
 A small coach for algorithm practice. Paste a problem statement, a Python solution, or both, and it:
 
