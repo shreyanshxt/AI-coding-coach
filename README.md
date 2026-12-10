@@ -13,6 +13,27 @@ A small coach for algorithm practice. Paste a problem statement, a Python soluti
 
 Small things that make it pleasant to use: tips name the lines they are about and highlight them in the editor; your draft is saved per problem; Clear can be undone; the result dims with a "Review again" prompt when you edit after a review; and each review ends with a nudge toward the next rank.
 
+## Screenshots
+
+<table>
+<tr>
+<td><strong>Review (light)</strong></td>
+<td><strong>Review (dark)</strong></td>
+</tr>
+<tr>
+<td><img src="screenshots/light-review.png" alt="Review view, light theme" width="480"></td>
+<td><img src="screenshots/dark-review.png" alt="Review view, dark theme" width="480"></td>
+</tr>
+<tr>
+<td><strong>Rank & rewards (light)</strong></td>
+<td><strong>Rank & rewards (dark)</strong></td>
+</tr>
+<tr>
+<td><img src="screenshots/light-rank.png" alt="Rank view, light theme" width="480"></td>
+<td><img src="screenshots/dark-rank.png" alt="Rank view, dark theme" width="480"></td>
+</tr>
+</table>
+
 ## Rank and rewards
 
 ![Rank and rewards](images/rank.png)
@@ -49,7 +70,7 @@ Leave-one-out pattern accuracy on the 56-problem bank (each problem held out and
 | Backend | Accuracy | Majority-class baseline |
 |---|---|---|
 | TF-IDF | 0.446 | 0.107 |
-| Embeddings (MiniLM) | run `python eval_patterns.py --backend embedding` | 0.107 |
+| Embeddings (MiniLM) | not yet measured (run `python eval_patterns.py --backend embedding`) | 0.107 |
 
 TF-IDF misses paraphrases ("max gain from one trade" shares no words with "buy and sell stock"); the embedding backend is there for that case. 56 problems is a small set, so treat these numbers as a sanity check, not a benchmark.
 
@@ -81,7 +102,7 @@ curl -s localhost:8000/review -H 'Content-Type: application/json' \
 
 ## Earlier prototype
 
-`prototype/` holds the first Next.js + FastAPI prototype as flat files (Monaco editor, WebSocket feedback). It is kept for reference and is not wired up.
+`prototype/` holds the first Next.js + FastAPI prototype as flat files (Monaco editor, WebSocket feedback, TypeScript components). It shows the original direction before the project was simplified to a single-page FastAPI app. Kept for reference; not wired up to the current code.
 
 ## License
 
