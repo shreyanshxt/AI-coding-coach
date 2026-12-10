@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Coding Coach</title>
+<style>
+  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#4f46e5; --bg:#f8fafc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:32px 20px; }
+  h1 { font-size:22px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; }
+  label { display:block; font-weight:600; font-size:13px; margin:0 0 6px; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; font:13px/1.45 ui-monospace, Menlo, monospace; resize:vertical; }
+  textarea:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  #problem { min-height:70px; font-family:inherit; font-size:14px; } #code { min-height:300px; }
+  button { margin-top:12px; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  h2 { font-size:14px; margin:18px 0 8px; } h2:first-child { margin-top:0; }
+  .pill { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 10px; margin:0 6px 6px 0; font-size:13px; background:#eef2ff; }
+  ul { margin:0; padding-left:18px; } li { margin:4px 0; }
+  .muted { color:var(--muted); font-size:13px; } .err { color:#b91c1c; }
+  .prob > span { white-space:nowrap; text-align:right; }
+  .prob { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+  .prob:first-of-type { border-top:0; } .prob b { display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI Coding Coach</h1>
+  <p class="sub">Paste a problem and your Python solution. The coach names the pattern, estimates complexity, and suggests what to practise next.</p>
+  <div class="grid">
+    <form class="card" id="f">
+      <label for="problem">Problem (optional)</label>
+      <textarea id="problem" placeholder="e.g. find two numbers in the array that add up to the target"></textarea>
+      <label for="code" style="margin-top:12px">Your solution (Python, optional)</label>
+      <textarea id="code" spellcheck="false">def two_sum(nums, target):
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]</textarea>
+      <button id="go">Review</button>
+    </form>
+    <section class="card" id="out" aria-live="polite"><p class="muted">Results appear here.</p></section>
+  </div>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nice = p => p ? p.replace(/_/g, ' ') : 'unclear';
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const out = document.getElementById('out'), go = document.getElementById('go');
+  go.disabled = true; out.innerHTML = '<p class="muted">Reviewing…</p>';
+  try {
+    const r = await fetch('/review', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({problem: problem.value, code: code.value})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    const a = j.analysis; let h = `<h2>Pattern</h2><span class="pill">${esc(nice(j.pattern))}</span><span class="muted">from ${esc(j.pattern_source)}</span>`;
+    if (a && !a.ok) h += `<h2>Code</h2><p class="err">${esc(a.error)}</p>`;
+    if (a && a.ok) {
+      h += `<h2>Complexity</h2><p>${esc(a.time_estimate)} <span class="muted">(loop depth ${a.loop_depth}${a.recursive ? ', recursive' : ''})</span></p>`;
+      if (a.hints.length) h += `<h2>What your code does</h2><ul>${a.hints.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      if (a.tips.length) h += `<h2>Tips</h2><ul>${a.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    }
+    h += `<h2>Practise next</h2>` + j.practice_next.map(p => `<div class="prob"><div><b>${esc(p.title)}</b><span class="muted">${esc(p.summary)}</span></div><span class="muted">${esc(p.difficulty)}<br>${esc(nice(p.pattern))}</span></div>`).join('');
+    h += `<p class="muted" style="margin-top:12px">Search backend: ${esc(j.backend)}</p>`;
+    out.innerHTML = h;
+  } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  go.disabled = false;
+};
+</script>
+</body>
+</html>

@@ -1,14 +1,58 @@
-# AI Coding Coach (prototype)
+# AI Coding Coach
 
-Early prototype of an AI coding coach. You solve problems in a browser code editor and get AI feedback on your code in real time.
+![AI Coding Coach](images/coach.png)
 
-- **Frontend:** Next.js, TypeScript, Tailwind CSS, Monaco editor, Recharts, WebSocket updates. See [readme_frontend.md](readme_frontend.md).
-- **Backend:** Python service in [backend_structure.py](backend_structure.py) that calls the OpenAI API.
+A small coach for algorithm practice. Paste a problem statement, a Python solution, or both, and it:
 
-## Status
+1. **Names the pattern** (hash map, two pointers, sliding window, stack, binary search, linked list, tree DFS, graph BFS, heap, dynamic programming, backtracking).
+2. **Reviews the code statically** with Python's `ast` module: loop nesting, recursion, rough time complexity, and concrete tips (for example, a nested loop that a dict lookup could replace). Code is parsed, never executed.
+3. **Suggests what to practise next** by semantic search over a bank of 56 problems, listing problems of the same pattern first.
 
-This repository holds the source files from the first prototype as flat files, not yet a runnable project layout. [integration_guide.md](integration_guide.md) describes how the pieces fit together.
+## How it works
 
-## Configuration
+| Part | File | Method |
+|---|---|---|
+| Problem retrieval | `coach/retrieval.py` | `sentence-transformers` (`all-MiniLM-L6-v2`) embeddings with cosine similarity; TF-IDF fallback when the model isn't installed |
+| Pattern from text | `coach/retrieval.py` | similarity-weighted k-NN vote over the problem bank |
+| Pattern from code | `coach/analyze.py` | AST signals (heapq, deque + popleft, memo/dp, append/pop recursion, lo/mid/hi, `.left/.right`, `.next`, dict/set) |
+| API and page | `coach/api.py`, `coach/static/index.html` | FastAPI `POST /review`, one static page |
 
-Set `OPENAI_API_KEY` in your environment. Never commit a real key.
+The problem summaries in `coach/problems.json` are short descriptions in my own words, labelled with one pattern each.
+
+## Evaluation
+
+Leave-one-out pattern accuracy on the 56-problem bank (each problem held out and classified from its neighbours, k = 5):
+
+| Backend | Accuracy | Majority-class baseline |
+|---|---|---|
+| TF-IDF | 0.446 | 0.107 |
+| Embeddings (MiniLM) | run `python eval_patterns.py --backend embedding` | 0.107 |
+
+TF-IDF misses paraphrases ("max gain from one trade" shares no words with "buy and sell stock"); the embedding backend is there for that case. 56 problems is a small set, so treat these numbers as a sanity check, not a benchmark.
+
+## Run it
+
+```bash
+pip install -r requirements.txt          # add sentence-transformers for embedding search
+uvicorn coach.api:app --reload           # open http://localhost:8000
+pytest tests/                            # 5 tests
+python eval_patterns.py                  # leave-one-out accuracy
+```
+
+```bash
+curl -s localhost:8000/review -H 'Content-Type: application/json' \
+  -d '{"problem": "find two numbers that add up to the target", "code": "def f(a,t):\n  for i in a:\n    for j in a: pass"}'
+```
+
+## Limits
+
+- Python only, and the code signals are heuristics: they point at a likely pattern, they don't prove complexity.
+- No LLM is called. A natural next step is to pass the static report to an LLM for a written explanation.
+
+## Earlier prototype
+
+`prototype/` holds the first Next.js + FastAPI prototype as flat files (Monaco editor, WebSocket feedback). It is kept for reference and is not wired up.
+
+## License
+
+MIT

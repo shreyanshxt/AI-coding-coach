@@ -1,0 +1,394 @@
+[
+ {
+  "id": 0,
+  "title": "Two Sum",
+  "summary": "Find two indices in an array whose values add up to a target number.",
+  "difficulty": "Easy",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 1,
+  "title": "Valid Anagram",
+  "summary": "Check whether two strings contain the same letters with the same counts.",
+  "difficulty": "Easy",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 2,
+  "title": "Group Anagrams",
+  "summary": "Group a list of words so that words made of the same letters end up together.",
+  "difficulty": "Medium",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 3,
+  "title": "Top K Frequent Elements",
+  "summary": "Return the k values that appear most often in an array.",
+  "difficulty": "Medium",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 4,
+  "title": "Longest Consecutive Sequence",
+  "summary": "Find the length of the longest run of consecutive integers in an unsorted array in linear time.",
+  "difficulty": "Medium",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 5,
+  "title": "Contains Duplicate",
+  "summary": "Report whether any value appears at least twice in an array.",
+  "difficulty": "Easy",
+  "pattern": "hash_map"
+ },
+ {
+  "id": 6,
+  "title": "Valid Palindrome",
+  "summary": "Check if a string reads the same forwards and backwards after dropping non-alphanumeric characters.",
+  "difficulty": "Easy",
+  "pattern": "two_pointers"
+ },
+ {
+  "id": 7,
+  "title": "Two Sum II (sorted input)",
+  "summary": "In a sorted array, find two numbers that add up to a target, moving one index from each end.",
+  "difficulty": "Medium",
+  "pattern": "two_pointers"
+ },
+ {
+  "id": 8,
+  "title": "3Sum",
+  "summary": "Find all unique triplets in an array that sum to zero.",
+  "difficulty": "Medium",
+  "pattern": "two_pointers"
+ },
+ {
+  "id": 9,
+  "title": "Container With Most Water",
+  "summary": "Pick two vertical lines that together with the x-axis hold the most water.",
+  "difficulty": "Medium",
+  "pattern": "two_pointers"
+ },
+ {
+  "id": 10,
+  "title": "Trapping Rain Water",
+  "summary": "Compute how much rain water is trapped between bars of an elevation map.",
+  "difficulty": "Hard",
+  "pattern": "two_pointers"
+ },
+ {
+  "id": 11,
+  "title": "Best Time to Buy and Sell Stock",
+  "summary": "Find the largest profit from one buy followed by one later sell of a stock.",
+  "difficulty": "Easy",
+  "pattern": "sliding_window"
+ },
+ {
+  "id": 12,
+  "title": "Longest Substring Without Repeating Characters",
+  "summary": "Find the length of the longest substring in which no character repeats.",
+  "difficulty": "Medium",
+  "pattern": "sliding_window"
+ },
+ {
+  "id": 13,
+  "title": "Longest Repeating Character Replacement",
+  "summary": "Longest substring of one repeated letter after changing at most k characters.",
+  "difficulty": "Medium",
+  "pattern": "sliding_window"
+ },
+ {
+  "id": 14,
+  "title": "Permutation in String",
+  "summary": "Check whether any contiguous window of one string is a rearrangement of another string.",
+  "difficulty": "Medium",
+  "pattern": "sliding_window"
+ },
+ {
+  "id": 15,
+  "title": "Minimum Window Substring",
+  "summary": "Find the shortest contiguous window of a string that contains every character of another string.",
+  "difficulty": "Hard",
+  "pattern": "sliding_window"
+ },
+ {
+  "id": 16,
+  "title": "Valid Parentheses",
+  "summary": "Check that every opening bracket in a string is closed in the right order.",
+  "difficulty": "Easy",
+  "pattern": "stack"
+ },
+ {
+  "id": 17,
+  "title": "Min Stack",
+  "summary": "Design a stack that also returns its minimum element in constant time.",
+  "difficulty": "Medium",
+  "pattern": "stack"
+ },
+ {
+  "id": 18,
+  "title": "Evaluate Reverse Polish Notation",
+  "summary": "Evaluate an arithmetic expression written in postfix notation.",
+  "difficulty": "Medium",
+  "pattern": "stack"
+ },
+ {
+  "id": 19,
+  "title": "Daily Temperatures",
+  "summary": "For each day, count how many days until a warmer temperature, using a monotonic stack.",
+  "difficulty": "Medium",
+  "pattern": "stack"
+ },
+ {
+  "id": 20,
+  "title": "Largest Rectangle in Histogram",
+  "summary": "Find the area of the largest rectangle that fits under a histogram.",
+  "difficulty": "Hard",
+  "pattern": "stack"
+ },
+ {
+  "id": 21,
+  "title": "Binary Search",
+  "summary": "Find the index of a target value in a sorted array in logarithmic time.",
+  "difficulty": "Easy",
+  "pattern": "binary_search"
+ },
+ {
+  "id": 22,
+  "title": "Search a 2D Matrix",
+  "summary": "Find a value in a matrix whose rows are sorted and each row starts after the previous one ends.",
+  "difficulty": "Medium",
+  "pattern": "binary_search"
+ },
+ {
+  "id": 23,
+  "title": "Koko Eating Bananas",
+  "summary": "Find the slowest eating speed that finishes all piles within h hours by searching over the answer.",
+  "difficulty": "Medium",
+  "pattern": "binary_search"
+ },
+ {
+  "id": 24,
+  "title": "Find Minimum in Rotated Sorted Array",
+  "summary": "Find the smallest element of a sorted array that has been rotated.",
+  "difficulty": "Medium",
+  "pattern": "binary_search"
+ },
+ {
+  "id": 25,
+  "title": "Median of Two Sorted Arrays",
+  "summary": "Find the median of two sorted arrays in logarithmic time.",
+  "difficulty": "Hard",
+  "pattern": "binary_search"
+ },
+ {
+  "id": 26,
+  "title": "Reverse Linked List",
+  "summary": "Reverse a singly linked list by relinking its nodes.",
+  "difficulty": "Easy",
+  "pattern": "linked_list"
+ },
+ {
+  "id": 27,
+  "title": "Merge Two Sorted Lists",
+  "summary": "Merge two sorted linked lists into one sorted list.",
+  "difficulty": "Easy",
+  "pattern": "linked_list"
+ },
+ {
+  "id": 28,
+  "title": "Linked List Cycle",
+  "summary": "Detect whether a linked list loops back on itself, using a slow and a fast pointer.",
+  "difficulty": "Easy",
+  "pattern": "linked_list"
+ },
+ {
+  "id": 29,
+  "title": "Remove Nth Node From End",
+  "summary": "Delete the n-th node counted from the end of a linked list in one pass.",
+  "difficulty": "Medium",
+  "pattern": "linked_list"
+ },
+ {
+  "id": 30,
+  "title": "LRU Cache",
+  "summary": "Design a fixed-size cache that evicts the least recently used key, using a hash map and a doubly linked list.",
+  "difficulty": "Medium",
+  "pattern": "linked_list"
+ },
+ {
+  "id": 31,
+  "title": "Invert Binary Tree",
+  "summary": "Mirror a binary tree by swapping every node's left and right children.",
+  "difficulty": "Easy",
+  "pattern": "tree_dfs"
+ },
+ {
+  "id": 32,
+  "title": "Maximum Depth of Binary Tree",
+  "summary": "Return the number of nodes on the longest root-to-leaf path of a binary tree.",
+  "difficulty": "Easy",
+  "pattern": "tree_dfs"
+ },
+ {
+  "id": 33,
+  "title": "Validate Binary Search Tree",
+  "summary": "Check that every node of a binary tree respects the search-tree ordering.",
+  "difficulty": "Medium",
+  "pattern": "tree_dfs"
+ },
+ {
+  "id": 34,
+  "title": "Lowest Common Ancestor of a BST",
+  "summary": "Find the deepest node that is an ancestor of two given nodes in a binary search tree.",
+  "difficulty": "Medium",
+  "pattern": "tree_dfs"
+ },
+ {
+  "id": 35,
+  "title": "Binary Tree Maximum Path Sum",
+  "summary": "Find the largest sum of node values along any path in a binary tree.",
+  "difficulty": "Hard",
+  "pattern": "tree_dfs"
+ },
+ {
+  "id": 36,
+  "title": "Number of Islands",
+  "summary": "Count connected groups of land cells in a grid of land and water.",
+  "difficulty": "Medium",
+  "pattern": "graph_bfs"
+ },
+ {
+  "id": 37,
+  "title": "Rotting Oranges",
+  "summary": "Find how many minutes until every orange in a grid is rotten as rot spreads to neighbours each minute.",
+  "difficulty": "Medium",
+  "pattern": "graph_bfs"
+ },
+ {
+  "id": 38,
+  "title": "Course Schedule",
+  "summary": "Decide whether all courses can be finished given prerequisite pairs, by detecting a cycle in a directed graph.",
+  "difficulty": "Medium",
+  "pattern": "graph_bfs"
+ },
+ {
+  "id": 39,
+  "title": "Clone Graph",
+  "summary": "Make a deep copy of a connected undirected graph.",
+  "difficulty": "Medium",
+  "pattern": "graph_bfs"
+ },
+ {
+  "id": 40,
+  "title": "Word Ladder",
+  "summary": "Find the fewest single-letter changes that turn one word into another using a word list.",
+  "difficulty": "Hard",
+  "pattern": "graph_bfs"
+ },
+ {
+  "id": 41,
+  "title": "Kth Largest Element in a Stream",
+  "summary": "Keep returning the k-th largest value as numbers arrive one by one.",
+  "difficulty": "Easy",
+  "pattern": "heap"
+ },
+ {
+  "id": 42,
+  "title": "Last Stone Weight",
+  "summary": "Repeatedly smash the two heaviest stones together and report what is left.",
+  "difficulty": "Easy",
+  "pattern": "heap"
+ },
+ {
+  "id": 43,
+  "title": "K Closest Points to Origin",
+  "summary": "Return the k points nearest to the origin on a plane.",
+  "difficulty": "Medium",
+  "pattern": "heap"
+ },
+ {
+  "id": 44,
+  "title": "Task Scheduler",
+  "summary": "Find the least time to run tasks when the same task needs a cooldown between runs.",
+  "difficulty": "Medium",
+  "pattern": "heap"
+ },
+ {
+  "id": 45,
+  "title": "Find Median from Data Stream",
+  "summary": "Support adding numbers and asking for the running median, using two heaps.",
+  "difficulty": "Hard",
+  "pattern": "heap"
+ },
+ {
+  "id": 46,
+  "title": "Climbing Stairs",
+  "summary": "Count the ways to climb n steps taking one or two steps at a time.",
+  "difficulty": "Easy",
+  "pattern": "dynamic_programming"
+ },
+ {
+  "id": 47,
+  "title": "House Robber",
+  "summary": "Pick non-adjacent houses to rob so that the total money is largest.",
+  "difficulty": "Medium",
+  "pattern": "dynamic_programming"
+ },
+ {
+  "id": 48,
+  "title": "Coin Change",
+  "summary": "Find the fewest coins that add up to an amount, or report that it can't be made.",
+  "difficulty": "Medium",
+  "pattern": "dynamic_programming"
+ },
+ {
+  "id": 49,
+  "title": "Longest Increasing Subsequence",
+  "summary": "Find the length of the longest strictly increasing subsequence of an array.",
+  "difficulty": "Medium",
+  "pattern": "dynamic_programming"
+ },
+ {
+  "id": 50,
+  "title": "Edit Distance",
+  "summary": "Find the fewest insertions, deletions and substitutions that turn one word into another.",
+  "difficulty": "Hard",
+  "pattern": "dynamic_programming"
+ },
+ {
+  "id": 51,
+  "title": "Subsets",
+  "summary": "List every subset of a set of distinct numbers.",
+  "difficulty": "Medium",
+  "pattern": "backtracking"
+ },
+ {
+  "id": 52,
+  "title": "Permutations",
+  "summary": "List every ordering of a set of distinct numbers.",
+  "difficulty": "Medium",
+  "pattern": "backtracking"
+ },
+ {
+  "id": 53,
+  "title": "Combination Sum",
+  "summary": "List every combination of candidates, each usable many times, that sums to a target.",
+  "difficulty": "Medium",
+  "pattern": "backtracking"
+ },
+ {
+  "id": 54,
+  "title": "Word Search",
+  "summary": "Check whether a word can be traced through adjacent cells of a letter grid.",
+  "difficulty": "Medium",
+  "pattern": "backtracking"
+ },
+ {
+  "id": 55,
+  "title": "N-Queens",
+  "summary": "Place n queens on an n by n board so that none attack each other, listing all layouts.",
+  "difficulty": "Hard",
+  "pattern": "backtracking"
+ }
+]
